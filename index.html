@@ -1,0 +1,434 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>面向聋人语音的发音评测、可视化及康复训练平台</title>
+  <script defer src="./acoustics.js?v=4697d05"></script>
+  <script defer src="./articulation-front.js?v=4697d05"></script>
+  <script defer src="./articulation.js?v=4697d05"></script>
+  <script defer src="./assessment.js?v=4697d05"></script>
+  <script defer src="./comparison.js?v=4697d05"></script>
+  <style>
+    :root {
+      color-scheme: dark;
+      --base: #060a15;
+      --surface: #0b1527;
+      --surface-raised: #14213a;
+      --line: #2e4566;
+      --text: #edf5ff;
+      --muted: #aabdd8;
+      --original-ink: #59eaff;
+      --reference-ink: #c5aaff;
+      --motion-accent: #e1b4ff;
+      --success-ink: #7ff0ad;
+      --attention-ink: #ff9bae;
+      --wave-ink: #58f0d9;
+      --pitch-ink: #bba9ff;
+      --energy-ink: #ffba81;
+      --spectrum-title: #ff9dd4;
+      --cursor: #edfbff;
+      --formant-one-ink: #80d8ff;
+      --formant-two-ink: #ff93bc;
+      --centroid-ink: #c6f284;
+      --crossing-ink: #f7db79;
+      --section-gap: clamp(14px, 1.5vw, 24px);
+      --panel-padding: clamp(12px, 1.4vw, 22px);
+      font-family: "Aptos", "Microsoft YaHei UI", sans-serif;
+      color: var(--text);
+      background: var(--base);
+    }
+    * { box-sizing: border-box; }
+    html { scroll-padding-block-start: 92px; }
+    body {
+      min-height: 100vh; margin: 0;
+      background:
+        linear-gradient(90deg, rgb(117 183 255 / .065) 1px, transparent 1px) 0 0 / 28px 28px,
+        linear-gradient(rgb(117 183 255 / .065) 1px, transparent 1px) 0 0 / 28px 28px,
+        radial-gradient(ellipse at 10% 0%, #102c4d 0, transparent 58%),
+        radial-gradient(ellipse at 100% 12%, #24183f 0, transparent 57%),
+        var(--base);
+    }
+    main {
+      max-width: 1640px; margin: auto;
+      padding: clamp(12px, 2.2vw, 34px); display: grid; gap: var(--section-gap);
+    }
+    h1, h2, h3, p { margin: 0; }
+    h1 {
+      grid-column: 1 / -1; margin-block-end: 3px;
+      font-size: clamp(22px, 2.5vw, 36px); line-height: 1.2; letter-spacing: .015em; text-wrap: balance;
+      color: #def4ff; text-shadow: 0 0 22px rgb(77 198 255 / .34);
+    }
+    h2 { font-size: 16px; line-height: 1.35; }
+    header {
+      display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+      gap: 12px 20px; min-width: 0; align-items: center;
+    }
+    .toolbar, .control-row {
+      display: flex; align-items: center; flex-wrap: wrap; gap: 6px;
+    }
+    .toolbar { min-width: 0; flex-wrap: nowrap; }
+    .toolbar button { flex: 0 0 auto; white-space: nowrap; }
+    .toolbar select { width: 0; }
+    button, select, input { font: inherit; }
+    button, select {
+      min-height: 36px; border-radius: 7px; border: 1px solid var(--line);
+      color: var(--text); background: var(--surface-raised); padding: 4px 10px;
+    }
+    select { flex: 1 1 245px; min-width: 0; }
+    button:not(:disabled) { cursor: pointer; }
+    button:disabled { opacity: .45; }
+    button:focus-visible, select:focus-visible, input:focus-visible, .feature:focus-visible,
+    .guidance-exercises:focus-visible {
+      outline: 2px solid var(--original-ink); outline-offset: 3px;
+    }
+    button:not(:disabled):hover { border-color: #73add9; background: #1b3154; }
+    .sentence {
+      background: linear-gradient(90deg, rgb(41 163 220 / .23), rgb(76 78 160 / .1));
+      border-inline-start: 2px solid var(--original-ink);
+      min-width: 0; overflow-wrap: anywhere;
+      padding: 8px 12px; font-size: clamp(14px, 1.5vw, 17px); line-height: 1.4;
+    }
+    .control-row {
+      position: sticky; top: clamp(6px, 1vw, 12px); z-index: 2; min-width: 0;
+      gap: 8px 10px; padding: 8px 12px;
+      background: linear-gradient(102deg, #10243a, #101a2d 64%, #191c35);
+      border: 1px solid #365477; border-radius: 12px;
+      box-shadow: 0 8px 24px rgb(0 3 12 / .45);
+    }
+    #play-original { --action-ink: var(--original-ink); }
+    #play-reference { --action-ink: var(--reference-ink); }
+    .control-row button {
+      min-inline-size: 7.4em; font-size: 13px; white-space: nowrap;
+      color: var(--action-ink);
+      border-color: color-mix(in srgb, var(--action-ink) 45%, var(--surface));
+      background: color-mix(in srgb, var(--action-ink) 11%, var(--surface));
+    }
+    .control-row button:not(:disabled):is(:hover, [aria-pressed="true"]) {
+      border-color: var(--action-ink);
+      background: color-mix(in srgb, var(--action-ink) 22%, var(--surface));
+    }
+    .progress-label { flex: 1 1 280px; min-inline-size: min-content; display: flex; align-items: center; gap: 6px; font-size: 13px; }
+    .progress-label > span { white-space: nowrap; }
+    .progress-label input { flex: 1; width: 0; min-width: 32px; accent-color: var(--original-ink); }
+    #progress-value {
+      color: var(--original-ink); min-inline-size: calc(3ch + 1em); flex: none;
+      text-align: end; font-variant-numeric: tabular-nums;
+    }
+    #status { flex-basis: 100%; color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+    #status:empty { display: none; }
+    #status.error { color: var(--attention-ink); }
+    .workspace {
+      display: grid; min-width: 0; align-items: start;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.16fr); gap: var(--section-gap);
+    }
+    .workspace-column { display: grid; gap: var(--section-gap); min-width: 0; }
+    .assessment, .guidance, .articulation, .acoustic-features {
+      box-shadow: 0 8px 22px rgb(0 3 12 / .32), inset 0 1px rgb(164 211 255 / .08);
+    }
+    .articulation {
+      --motion-line: #514273;
+      min-width: 0; padding: var(--panel-padding);
+      display: flex; flex-direction: column;
+      border: 1px solid var(--motion-line);
+      border-radius: 14px;
+      background: radial-gradient(ellipse at 0 0, rgb(147 84 211 / .18), transparent 70%), var(--surface);
+    }
+    .articulation-head h2 { color: var(--motion-accent); }
+    .articulation-grid {
+      display: grid; flex: 1 0 auto;
+      grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(115px, 1fr);
+      gap: 12px; margin-top: 14px; align-items: center;
+    }
+    .articulation-view {
+      margin: 0; min-width: 0; display: grid; gap: 6px;
+    }
+    .articulation-view figcaption { color: var(--muted); font-size: 11px; text-align: center; }
+    .articulation canvas {
+      width: 100%; height: clamp(156px, 14vw, 224px); object-fit: contain; display: block; border-radius: 8px;
+      background: radial-gradient(ellipse at 57% 45%, #2b3259, #0a1123 78%);
+    }
+    .articulation-detail { min-width: 0; overflow-wrap: anywhere; }
+    .articulation-reading { color: var(--motion-accent); font-size: clamp(15px, 1.7vw, 23px); font-weight: 650; }
+    .articulation-reading:empty { display: none; }
+    .articulation-action { font-size: 13px; font-weight: 650; margin-top: 3px; }
+    .articulation-action.aspirating { color: var(--original-ink); }
+    .articulation-instruction { color: var(--muted); font-size: 12px; line-height: 1.45; margin-top: 5px; }
+    .articulation-stages, .articulation-syllables {
+      display: flex; flex-wrap: wrap; gap: 5px; min-width: 0;
+    }
+    .articulation-stages { margin-top: 8px; }
+    .articulation-syllables { margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--motion-line); }
+    .articulation-stages button, .articulation-syllables button {
+      flex: 0 0 auto; min-height: 28px; padding: 3px 6px;
+      background: #191b34; border-color: var(--motion-line);
+    }
+    .articulation-stages button { font-size: 11px; white-space: nowrap; }
+    .articulation-syllables button { min-width: 30px; display: grid; justify-items: center; font-size: 12px; }
+    .articulation-syllables small { color: var(--muted); font-size: 10px; line-height: 1.1; }
+    .articulation button[aria-current] {
+      background: #382c54; color: #f2e5ff; border-color: var(--motion-accent);
+    }
+    .assessment {
+      min-width: 0; display: flex; flex-direction: column; padding: var(--panel-padding);
+      border: 1px solid #355477; border-radius: 14px;
+      background: linear-gradient(145deg, rgb(36 129 194 / .14), transparent 62%), var(--surface);
+    }
+    .assessment-heading { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 3px 8px; }
+    .assessment h2 { color: var(--original-ink); }
+    .assessment-key { display: flex; flex-wrap: wrap; gap: 3px 10px; font-size: 12px; font-variant-numeric: tabular-nums; }
+    .assessment-key span { color: var(--assessment-score-color, var(--muted)); white-space: nowrap; }
+    .assessment-pass { --assessment-score-color: var(--success-ink); }
+    .assessment-attention { --assessment-score-color: var(--attention-ink); }
+    .assessment-label { margin-top: 12px; color: var(--muted); font-size: 12px; font-weight: 600; }
+    .assessment-status, .sentence-status { color: var(--muted); font-size: 13px; line-height: 1.55; }
+    :is(.assessment-status, .sentence-status):not(:empty) { margin-top: 4px; }
+    .assessment-summary {
+      grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px;
+      margin: 6px 0 0;
+    }
+    .assessment-summary:not([hidden]) { display: grid; }
+    .assessment-summary > div {
+      padding: 5px 4px; text-align: center; border: 1px solid var(--line);
+      border-radius: 7px; background: #101e34;
+    }
+    .assessment-summary dt { color: var(--muted); font-size: 11px; }
+    .assessment-summary dd { margin: 1px 0 0; font-size: 17px; font-variant-numeric: tabular-nums; }
+    .assessment-scroll { overflow: auto; max-block-size: clamp(245px, 36vh, 400px); }
+    .assessment-scroll:has(table:not([hidden])) { margin-top: 6px; }
+    .assessment-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+    .assessment-table th, .assessment-table td {
+      padding: 5px 7px; text-align: left; border-block-end: 1px solid var(--line);
+    }
+    .assessment-table thead th { position: sticky; top: 0; background: #182e4c; font-size: 13px; color: #d8e9ff; }
+    .assessment-table tbody tr:nth-child(even) { background: rgb(137 187 240 / .035); }
+    .assessment-table tbody th { font-size: 14px; }
+    .assessment-table tbody td { font-size: 12px; color: var(--muted); }
+    .assessment-score { font-weight: 700; color: var(--assessment-score-color, var(--text)); }
+    .assessment-table .assessment-score { font-size: 14px; }
+    .assessment-table small { display: block; color: var(--muted); font-size: 11px; font-weight: 400; }
+    .guidance {
+      --guidance-ink: #f4c78e;
+      min-width: 0; display: flex; flex-direction: column;
+      padding: var(--panel-padding); border: 1px solid #4b4353; border-radius: 14px;
+      background: linear-gradient(145deg, rgb(244 199 142 / .09), transparent 53%), var(--surface);
+    }
+    .guidance h2 { color: var(--guidance-ink); }
+    .guidance-evaluation, .guidance-components {
+      font-size: 13px; line-height: 1.55; color: var(--muted);
+    }
+    .guidance-evaluation { margin-top: 7px; }
+    .guidance-evaluation:empty { display: none; }
+    .guidance-exercises {
+      flex: 1; min-block-size: 0; max-block-size: clamp(300px, 54vh, 520px);
+      overflow-y: auto; scrollbar-gutter: stable;
+      list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 7px; align-content: start;
+    }
+    .guidance-exercises:empty { display: none; }
+    .guidance-exercises li {
+      min-width: 0; padding: 7px 10px; border-inline-start: 2px solid #9f764e;
+      border-radius: 0 6px 6px 0; background: rgb(244 199 142 / .055);
+    }
+    .guidance-exercise-heading {
+      display: flex; align-items: baseline; justify-content: space-between; gap: 8px;
+      margin-bottom: 4px; font-size: 14px;
+    }
+    .guidance-exercise-heading strong { color: var(--guidance-ink); }
+    .guidance-word-score { color: var(--muted); font-size: 12px; white-space: nowrap; }
+    .guidance-components { margin: 0; }
+    .guidance-components > div {
+      display: grid; grid-template-columns: minmax(6.8em, max-content) minmax(0, 1fr);
+      gap: 6px 10px; padding-block: 4px; border-top: 1px solid rgb(244 199 142 / .14);
+    }
+    .guidance-components dt { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; font-size: 12px; }
+    .guidance-components dd { margin: 0; }
+    .acoustic-features {
+      min-width: 0; padding: var(--panel-padding); border: 1px solid var(--line); border-radius: 14px;
+      background: linear-gradient(160deg, #14213a, var(--surface) 55%);
+    }
+    .feature-tabs {
+      display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 10px;
+    }
+    .feature-tabs button {
+      min-height: 32px; padding: 5px 10px; background: var(--surface);
+      color: var(--muted); font-size: 13px; white-space: nowrap;
+    }
+    .feature-tabs button:hover { color: var(--text); }
+    .feature-tabs button[aria-selected="true"] {
+      color: #e7fbff; border-color: var(--original-ink); background: #16354c;
+      box-shadow: inset 0 -2px var(--original-ink);
+    }
+    .feature { min-width: 0; }
+    .feature-heading { display: flex; gap: 6px 10px; flex-wrap: wrap; align-items: baseline; margin-bottom: 6px; }
+    .feature-heading h3 { color: var(--feature-ink); font-size: 15px; }
+    .feature-unit { color: var(--muted); font-size: 12px; }
+    .feature-pair { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+    .feature-track {
+      min-width: 0; margin: 0; padding: 10px 12px 5px;
+      border: 1px solid var(--line); border-top: 2px solid var(--accent); border-radius: 9px;
+      background: #0a1426;
+    }
+    .feature-track.original { --accent: var(--original-ink); }
+    .feature-track.reference { --accent: var(--reference-ink); }
+    .feature-track figcaption { color: var(--accent); font-size: 13px; font-weight: 650; margin-bottom: 4px; }
+    .feature-track svg { display: block; width: 100%; height: clamp(132px, 12vw, 192px); }
+    .chart-lane { fill: #080f20; stroke: var(--line); }
+    .spectrum-gridline { stroke: rgb(155 194 255 / .18); stroke-width: 1; }
+    .axis-text { fill: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+    .waveform { fill: var(--wave-ink); fill-opacity: .26; stroke: var(--wave-ink); stroke-width: 1.2; }
+    .feature-line { fill: none; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+    .pitch { stroke: var(--pitch-ink); }
+    .energy { stroke: var(--energy-ink); }
+    .formant-one { stroke: var(--formant-one-ink); }
+    .formant-two { stroke: var(--formant-two-ink); stroke-dasharray: 3 2; }
+    .centroid { stroke: var(--centroid-ink); }
+    .crossing { stroke: var(--crossing-ink); }
+    .activity-track { fill: #49566e; }
+    .activity-periodic { fill: #54dcca; }
+    .activity-other { fill: #ffae67; }
+    .playhead-halo { stroke: var(--base); stroke-width: 3.5; }
+    .playhead { stroke: var(--cursor); stroke-width: 1.5; filter: drop-shadow(0 0 2px var(--accent)); }
+    .hide-playheads :is(.playhead, .playhead-halo) { visibility: hidden; }
+    @media (min-width: 1100px) and (min-height: 720px) {
+      main {
+        --section-gap: clamp(10px, 1.7vh, 18px);
+        --panel-padding: clamp(12px, 1.8vh, 20px);
+        padding-block: var(--section-gap);
+      }
+      header { gap: 8px 16px; }
+      h1 { font-size: clamp(24px, 3.7vh, 36px); }
+      .control-row { padding-block: 6px; }
+      .articulation-grid { gap: 10px; margin-top: 10px; }
+    }
+    @media (width > 900px) {
+      .workspace { align-items: stretch; }
+      .workspace-column { display: contents; }
+      .assessment { grid-area: 1 / 1; }
+      .articulation { grid-area: 1 / 2; }
+      .guidance { grid-area: 2 / 1; }
+      .acoustic-features { grid-area: 2 / 2; }
+      .assessment-scroll { max-block-size: clamp(225px, 28vh, 330px); }
+      .articulation-grid { grid-template-columns: minmax(0, 1.55fr) minmax(0, 1.08fr) minmax(110px, .75fr); }
+      .articulation canvas { height: clamp(182px, 24vh, 244px); }
+      .guidance-exercises { contain: size; max-block-size: none; }
+      .feature-tabs { margin-bottom: 6px; }
+      .feature-tabs button { min-height: 28px; padding-block: 3px; }
+      .feature-pair { gap: 8px; }
+      .feature-track { padding-block: 6px 3px; }
+      .feature-track svg { height: clamp(86px, 7vw, 108px); }
+    }
+    @media (max-width: 900px) {
+      .workspace { grid-template-columns: minmax(0, 1fr); }
+    }
+    @media (max-width: 720px) {
+      header { grid-template-columns: minmax(0, 1fr); }
+      .feature-track { padding-inline: 8px; }
+    }
+    @media (max-width: 570px) {
+      html { scroll-padding-block-start: 108px; }
+      button, select { font-size: 12px; }
+      .control-row { padding-inline: 9px; gap: 6px 8px; }
+      .control-row button { min-inline-size: 7em; font-size: 12px; }
+      .progress-label { flex-basis: 100%; font-size: 12px; }
+      .progress-label input { min-block-size: 24px; }
+      .assessment-table th, .assessment-table td { padding-inline: 3px; }
+      .assessment-table thead th { font-size: 11px; }
+      .assessment-table tbody td { font-size: 11px; }
+      .articulation-grid { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); }
+      .articulation canvas { height: clamp(108px, 31vw, 174px); }
+      .articulation-detail { grid-column: 1 / -1; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>面向聋人语音的发音评测、可视化及康复训练平台</h1>
+      <div class="toolbar">
+        <button id="previous" type="button" disabled>上一条</button>
+        <button id="next" type="button" disabled>下一条</button>
+        <select id="recording-select" aria-label="选择录音" disabled></select>
+        <button id="retry" type="button" hidden>重试</button>
+      </div>
+      <p class="sentence" id="transcript" aria-label="发音文本">正在读取示例数据…</p>
+    </header>
+    <div class="control-row" role="group" aria-label="录音播放与对照进度">
+      <button id="play-original" type="button" disabled>播放原录音</button>
+      <button id="play-reference" type="button" disabled>播放参考音</button>
+      <label class="progress-label">
+        <span>对照进度</span>
+        <input id="progress" type="range" min="0" max="1000" value="0" disabled>
+        <span id="progress-value">0%</span>
+      </label>
+      <p id="status" role="status"></p>
+      <audio id="original-audio" preload="metadata" hidden></audio>
+      <audio id="reference-audio" preload="metadata" hidden></audio>
+    </div>
+    <div class="workspace">
+      <div class="workspace-column">
+        <section class="assessment" aria-labelledby="assessment-title">
+          <div class="assessment-heading">
+            <h2 id="assessment-title">发音评测一览</h2>
+            <p class="assessment-key" id="assessment-key">
+              <span class="assessment-pass"></span><span class="assessment-attention"></span><span>— 未得分</span>
+            </p>
+          </div>
+          <p class="sentence-status" role="status"></p>
+          <dl class="assessment-summary" aria-label="句级评分" hidden>
+            <div><dt>准确度</dt><dd class="assessment-score" data-score="accuracy"></dd></div>
+            <div><dt>流利度</dt><dd class="assessment-score" data-score="fluency"></dd></div>
+            <div><dt>完整度</dt><dd class="assessment-score" data-score="integrity"></dd></div>
+            <div><dt>总分</dt><dd class="assessment-score" data-score="overall"></dd></div>
+          </dl>
+          <p class="assessment-label" id="acoustic-scores-title">逐字声学对比</p>
+          <p class="assessment-status" role="status">正在等待录音。</p>
+          <div class="assessment-scroll">
+            <table class="assessment-table" aria-labelledby="acoustic-scores-title" aria-describedby="assessment-key" hidden>
+              <thead><tr>
+                <th scope="col">字 · 拼音</th><th scope="col">字级</th><th scope="col">声母</th>
+                <th scope="col">韵母</th><th scope="col">声调</th>
+              </tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </section>
+        <section class="guidance" aria-labelledby="guidance-title">
+          <h2 id="guidance-title">发音评价及指导建议</h2>
+          <p class="guidance-evaluation" role="status">选择录音后查看练习重点。</p>
+          <ol class="guidance-exercises" tabindex="0" aria-label="按原句字序排列的逐字发音建议"></ol>
+        </section>
+      </div>
+      <div class="workspace-column">
+        <section class="articulation" aria-labelledby="articulation-title">
+          <div class="articulation-head">
+            <h2 id="articulation-title">普通话发音器官动画</h2>
+          </div>
+          <div class="articulation-grid">
+            <figure class="articulation-view articulation-side">
+              <canvas width="440" height="270" aria-hidden="true"></canvas>
+              <figcaption>侧脸 · 口腔剖面</figcaption>
+            </figure>
+            <figure class="articulation-view articulation-front">
+              <canvas width="300" height="270" aria-hidden="true"></canvas>
+              <figcaption>正脸 · 唇形与开口</figcaption>
+            </figure>
+            <div class="articulation-detail">
+              <p class="articulation-reading"></p>
+              <p class="articulation-action"></p>
+              <p class="articulation-instruction"></p>
+              <div class="articulation-stages" role="group" aria-label="当前音节的发音动作"></div>
+            </div>
+          </div>
+          <div class="articulation-syllables" role="group" aria-label="选择示范音节"></div>
+        </section>
+        <section class="acoustic-features" aria-labelledby="feature-comparison-title">
+          <h2 id="feature-comparison-title">声学特征对比</h2>
+          <div class="feature-tabs" role="tablist" aria-label="选择声学特征"></div>
+          <div class="feature-list"></div>
+        </section>
+      </div>
+    </div>
+  </main>
+</body>
+</html>
