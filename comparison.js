@@ -261,6 +261,7 @@ const controls = Object.fromEntries(
     .map(id => [id, document.getElementById(id)])
 );
 const selector = controls["recording-select"];
+const referenceRate = document.getElementById("reference-rate");
 const playButtonLabels = {original: "播放原录音", reference: "播放参考音"};
 const featureCharts = createFeatureCharts();
 const panels = Object.fromEntries(Object.entries(featureCharts).map(([kind, charts]) =>
@@ -279,7 +280,7 @@ let pendingLoad;
 let playing;
 let animation = 0;
 let progress = 0;
-const articulation = createArticulation(document.querySelector(".articulation"), seek);
+const articulation = createArticulation(document.querySelector(".articulation"), seek, stopPlayback);
 const assessment = createAssessment(document.querySelector(".assessment"), document.querySelector(".guidance"));
 
 function setStatus(message, failed = false) {
@@ -303,6 +304,7 @@ function updateProgress(value, source) {
 }
 
 function seek(value) {
+  articulation.showSentence();
   updateProgress(value);
   if (playing) playing.panel.audio.currentTime = playheadTime(playing.panel);
 }
@@ -314,6 +316,7 @@ function updateButtons() {
     panel.button.textContent = isPlaying ? "暂停" : playButtonLabels[panel.kind];
     panel.button.setAttribute("aria-pressed", String(isPlaying));
   }
+  referenceRate.disabled = !panels.reference.clip;
   controls.progress.disabled = !panelList.some(panel => panel.clip);
 }
 
@@ -348,10 +351,13 @@ async function togglePlayback(panel) {
   const wasPlaying = playing?.panel === panel;
   stopPlayback();
   if (wasPlaying) return;
+  if (panel.kind === "reference") articulation.showSentence();
+  else articulation.pauseWordPlayback();
   const session = {panel};
   playing = session;
-  if (progress >= .999) updateProgress(0);
-  else panelList.forEach(updateChartCursor);
+  if (progress >= .999 || panel.kind === "reference") {
+    updateProgress(progress >= .999 ? 0 : progress, panel.kind);
+  } else panelList.forEach(updateChartCursor);
   updateButtons();
   try {
     panel.audio.currentTime = playheadTime(panel);
@@ -378,16 +384,41 @@ async function request(url, signal) {
   const response = await fetch(url, {signal});
   if (!response.ok) {
     const details = await response.json().catch(() => ({}));
-    throw new Error(details.error || "暂时无法读取网页资源。");
+    throw new Error(details.error || "本地服务暂时无法读取音频。");
   }
   return response;
 }
 
+async function referenceWordRanges(recording, clip, sample) {
+  const syllables = sample.syllables ?? [];
+  if (!syllables.length) return [];
+  const timing = sample.referenceTiming;
+  if (timing?.ranges?.length === syllables.length && crypto.subtle) {
+    const digest = await recording.arrayBuffer().then(bytes => crypto.subtle.digest("SHA-256", bytes)).catch(() => null);
+    if (digest) {
+      const hex = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
+      if (hex === timing.sourceSha256) return timing.ranges;
+    }
+  }
+
+  // Older samples use the same reference segmentation as the acoustic assessment.
+  const frames = assessmentFrames(clip);
+  if (frames.length < 5 * syllables.length) return [];
+  const boundaries = referenceBoundaries(frames, syllables);
+  return syllables.map((_, i) => {
+    const first = frames[boundaries[i]], last = frames[boundaries[i + 1] - 1];
+    return [first.time - first.step / 2, last.time + last.step / 2];
+  });
+}
+
 async function loadClip(panel, sample, signal) {
-  const extension = panel.kind === "original" ? sample.originalFormat : "wav";
-  const response = await request("./audio/" + panel.kind + "/" + sample.number + "." + extension, signal);
-  const clip = await prepareClip(await response.blob(), signal, panel.kind === "reference" ? 16000 : undefined);
+  const response = await request("./audio/" + panel.kind + "/" + sample.number + (panel.kind === "reference" ? ".wav" : "." + sample.originalFormat), signal);
+  const recording = await response.blob();
+  const reference = panel.kind === "reference";
+  const clip = await prepareClip(recording, signal, reference ? 16000 : undefined);
+  const wordRanges = reference ? await referenceWordRanges(recording, clip, sample) : null;
   signal.throwIfAborted();
+  if (reference) articulation.setSentenceAudio(clip, wordRanges);
   panel.clip = clip;
   panel.url = URL.createObjectURL(clip.playable);
   panel.audio.src = panel.url;
@@ -407,6 +438,26 @@ async function loadSentenceAssessment(number, signal) {
   }
 }
 
+async function loadCharacterPractice(sample, signal) {
+  const syllables = sample.syllables ?? [];
+  try {
+    const files = await Promise.all(sample.characterFiles.map(async url => {
+      const response = await request(url, signal);
+      return response.json();
+    }));
+    const recordings = Object.assign(Object.create(null), ...files);
+    return syllables.map(({wordAudio, ...syllable}) => {
+      const bytes = recordings[wordAudio?.fileKey];
+      if (typeof bytes !== "string") return syllable;
+      const {fileKey, ...timing} = wordAudio;
+      return {...syllable, wordAudio: {...timing, url: "data:audio/wav;base64," + bytes}};
+    });
+  } catch (error) {
+    if (!signal.aborted) console.error("单字音频载入失败", error);
+    return syllables.map(({wordAudio, ...syllable}) => syllable);
+  }
+}
+
 async function selectRecording(index) {
   const sample = samples[index];
   if (!sample) return;
@@ -419,13 +470,15 @@ async function selectRecording(index) {
   controls.next.disabled = index === samples.length - 1;
   stopPlayback();
   for (const panel of panelList) clearPanel(panel);
-  const syllables = sample.syllables ?? [];
-  articulation.setSyllables(syllables);
+  articulation.setSyllables([]);
   assessment.reset("正在分析逐字发音…");
   updateProgress(0);
   updateButtons();
   controls.transcript.textContent = sample.text;
   setStatus("正在读取原录音和参考音…");
+  const syllables = await loadCharacterPractice(sample, controller.signal);
+  if (controller.signal.aborted) return;
+  articulation.setSyllables(syllables);
   loadSentenceAssessment(sample.number, controller.signal);
   const results = await Promise.allSettled(panelList.map(panel => loadClip(panel, sample, controller.signal)));
   if (controller.signal.aborted) return;
@@ -447,7 +500,7 @@ async function selectRecording(index) {
 
 async function loadCatalog() {
   try {
-    const response = await request("./data/samples.json?v=20261128-24");
+    const response = await request("./data/samples.json?v=20261129-20");
     const catalog = await response.json();
     samples = catalog.filter(sample => !/[A-Za-zＡ-Ｚａ-ｚ]/u.test(sample.text));
     if (!samples.length) {
@@ -469,6 +522,13 @@ async function loadCatalog() {
 for (const panel of panelList) {
   panel.button.addEventListener("click", () => togglePlayback(panel));
 }
+referenceRate.addEventListener("change", () => {
+  const rate = Number(referenceRate.value);
+  const {audio} = panels.reference;
+  audio.preservesPitch = true;
+  audio.defaultPlaybackRate = rate;
+  audio.playbackRate = rate;
+});
 selector.addEventListener("change", () => selectRecording(Number(selector.value)));
 controls.previous.addEventListener("click", () => selectRecording(selectedIndex - 1));
 controls.next.addEventListener("click", () => selectRecording(selectedIndex + 1));

@@ -452,5 +452,5 @@ async function prepareClip(recording, signal, targetSampleRate) {
   const [start, end] = captionRange;
   const range = end > start ? captionRange : [0, features.duration];
   const spectrum = {image: spectrumImage(pixels, columnCount, frequencyCount), maxKhz: sampleRate / 2000};
-  return {playable, features: {...features, spectrum}, range};
+  return {playable, samples, sampleRate, features: {...features, spectrum}, range};
 }

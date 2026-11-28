@@ -272,7 +272,32 @@ function paintOralFlow(ctx, x, y, kind, progress) {
   ctx.restore();
 }
 
-function createArticulation(panel, onSeek) {
+function timeArticulationStages(stages, start, length) {
+  const weight = stages.reduce((sum, stage) => sum + stage.weight, 0);
+  let position = start;
+  return stages.map(stage => {
+    const from = position;
+    position += stage.weight * length / weight;
+    return {...stage, start: from, end: position};
+  });
+}
+
+function timeSyllableStages(phases, start, end, initialEnd) {
+  const finalPart = phases.findIndex(({label}) => label.startsWith("韵母") || label.startsWith("鼻音收尾"));
+  if (finalPart > 0 && initialEnd > start && initialEnd < end) {
+    return [
+      ...timeArticulationStages(phases.slice(0, finalPart), start, initialEnd - start),
+      ...timeArticulationStages(phases.slice(finalPart), initialEnd, end - initialEnd)
+    ];
+  }
+  return timeArticulationStages(phases, start, end - start);
+}
+
+function hasWordRange(range) {
+  return Array.isArray(range) && Number.isFinite(range[0]) && Number.isFinite(range[1]) && range[1] > range[0];
+}
+
+function createArticulation(panel, onSeek, beforeWordPlayback) {
   const sideCanvas = panel.querySelector(".articulation-side canvas");
   const frontCanvas = panel.querySelector(".articulation-front canvas");
   const syllableList = panel.querySelector(".articulation-syllables");
@@ -280,55 +305,129 @@ function createArticulation(panel, onSeek) {
   const currentReading = panel.querySelector(".articulation-reading");
   const action = panel.querySelector(".articulation-action");
   const instruction = panel.querySelector(".articulation-instruction");
+  const wordPlay = panel.querySelector(".articulation-word-play");
   const profile = new Image();
   profile.src = "./articulation-profile.png";
   const frontModel = new Image();
   frontModel.src = "./articulation-front.png";
-  let lastProgress = 0;
-  let timeline = [], syllableButtons = [], stageButtons = [], duration = 0;
-  let activeSyllable = -1, activeStage = -1;
-  const button = (label, target) => {
+  const wordAudio = panel.querySelector(".articulation-word-audio");
+  const wordRate = .75;
+  wordAudio.defaultPlaybackRate = wordRate;
+  wordAudio.playbackRate = wordRate;
+  wordAudio.preservesPitch = true;
+
+  let wordSelected = false, sentenceProgress = 0, sentenceStart = 0, sentenceEnd = 0;
+  let tracks = [], sentenceStages = [], syllableButtons = [], stageButtons = [];
+  let activeSyllable = -1, activeStage = null, activeAsWord = false;
+  let wordStages = [], wordPosition = 0, wordFrame = 0, wordPaused = false;
+  let referenceClip = null, wordRanges = [], wordClip = null, wordPlayback = null;
+
+  function createButton(label, click) {
     const item = document.createElement("button");
     item.type = "button";
     item.setAttribute("aria-label", label);
-    item.addEventListener("click", () => onSeek((target.start + target.end) / (2 * duration)));
+    item.addEventListener("click", click);
     return item;
-  };
+  }
 
-  function render(progress) {
-    lastProgress = progress;
-    if (!timeline.length) {
+  function syncWordButton() {
+    wordPlay.hidden = !wordSelected;
+    wordPlay.disabled = !wordClip;
+    if (!wordClip) {
+      wordPlay.textContent = "本字暂无克隆音频";
+      return;
+    }
+    wordPlay.textContent = wordPlayback ? "暂停本字" : wordPaused ? "继续本字"
+      : wordPosition ? "重播本字" : "播放本字";
+  }
+
+  function stopWordPlayback() {
+    wordPlayback = null;
+    cancelAnimationFrame(wordFrame);
+    wordFrame = 0;
+    wordAudio.pause();
+  }
+
+  function pauseWordPlayback() {
+    if (!wordPlayback) return;
+    wordPosition = Math.min(wordAudio.currentTime, wordClip.duration);
+    stopWordPlayback();
+    wordPaused = true;
+    draw();
+    syncWordButton();
+  }
+
+  function unloadWordClip() {
+    stopWordPlayback();
+    if (wordClip) {
+      wordAudio.removeAttribute("src");
+      wordAudio.load();
+    }
+    wordClip = null;
+  }
+
+  function inspectStage(syllable, part) {
+    if (!wordSelected) {
+      const stage = tracks[syllable].sentence[part];
+      const time = (stage.start + stage.end) / 2;
+      onSeek((time - sentenceStart) / (sentenceEnd - sentenceStart));
+      return;
+    }
+    stopWordPlayback();
+    wordPaused = false;
+    const stage = wordStages.find(stage => stage.part === part);
+    wordPosition = (stage.start + stage.end) / 2;
+    draw();
+    syncWordButton();
+  }
+
+  function showSyllable(syllable) {
+    if (activeSyllable === syllable && activeAsWord === wordSelected) return;
+    syllableButtons[activeSyllable]?.removeAttribute("aria-current");
+    activeSyllable = syllable;
+    activeAsWord = wordSelected;
+    syllableButtons[syllable].setAttribute("aria-current", "true");
+    const track = tracks[syllable];
+    const {character} = track;
+    const pinyin = wordSelected ? track.isolatedPinyin : track.pinyin;
+    const phases = wordSelected ? track.wordPhases : track.phases;
+    currentReading.textContent = character + (pinyin ? " · " + toneMarks(pinyin) : "");
+    stageButtons = phases.map(({label}, part) => {
+      const item = createButton(label, () => inspectStage(syllable, part));
+      item.textContent = label;
+      return item;
+    });
+    stageList.replaceChildren(...stageButtons);
+  }
+
+  function showStage(stage) {
+    if (activeStage === stage) return;
+    activeStage = stage;
+    for (const [i, item] of stageButtons.entries()) {
+      if (i === stage.part) item.setAttribute("aria-current", "step");
+      else item.removeAttribute("aria-current");
+    }
+    action.textContent = stage.title;
+    action.classList.toggle("aspirating", stage.flow === "aspiration");
+    instruction.textContent = stage.detail;
+  }
+
+  function draw() {
+    const stages = wordSelected ? wordStages : sentenceStages;
+    if (!stages.length) {
       paintArticulation(sideCanvas, ARTICULATION_REST, undefined, profile);
       paintFrontArticulation(frontCanvas, ARTICULATION_REST, frontModel);
       return;
     }
-    const position = progress * duration;
-    const index = timeline.findIndex(stage => position < stage.end);
-    const current = timeline[index < 0 ? timeline.length - 1 : index];
-    if (activeSyllable !== current.syllable) {
-      syllableButtons[activeSyllable]?.removeAttribute("aria-current");
-      activeSyllable = current.syllable;
-      syllableButtons[activeSyllable].setAttribute("aria-current", "true");
-      currentReading.textContent = current.character + (current.pinyin ? " · " + toneMarks(current.pinyin) : "");
-      stageButtons = timeline.filter(stage => stage.syllable === activeSyllable).map(stage => {
-        const item = button(stage.label, stage);
-        item.textContent = stage.label;
-        return item;
-      });
-      stageList.replaceChildren(...stageButtons);
-    }
-    if (activeStage !== current.index) {
-      activeStage = current.index;
-      for (const [i, item] of stageButtons.entries()) {
-        if (i === current.part) item.setAttribute("aria-current", "step");
-        else item.removeAttribute("aria-current");
-      }
-      action.textContent = current.title;
-      action.classList.toggle("aspirating", current.flow === "aspiration");
-      instruction.textContent = current.detail;
-    }
-    const previous = timeline[current.index - 1]?.pose ?? current.pose;
-    const flowProgress = (position - current.start) / (current.end - current.start);
+    const position = wordSelected ? wordPosition : sentenceStart + sentenceProgress * (sentenceEnd - sentenceStart);
+    const next = stages.findIndex(stage => position < stage.end);
+    const index = next < 0 ? stages.length - 1 : next > 0 && position < stages[next].start ? next - 1 : next;
+    const current = stages[index];
+    showSyllable(current.syllable);
+    showStage(current);
+
+    const previous = stages[index - 1]?.pose ?? current.pose;
+    const flowProgress = Math.max(0, Math.min(1, (position - current.start) / (current.end - current.start)));
     const fraction = Math.min(1, flowProgress / .45);
     const eased = fraction * fraction * (3 - 2 * fraction);
     const pose = Object.fromEntries(Object.keys(current.pose)
@@ -337,38 +436,155 @@ function createArticulation(panel, onSeek) {
     paintFrontArticulation(frontCanvas, pose, frontModel, current.flow, flowProgress);
   }
 
-  function setSyllables(syllables) {
-    duration = 0;
-    timeline = [];
-    activeSyllable = activeStage = -1;
-    stageList.replaceChildren();
-    syllableButtons = syllables.map(({character, pinyin}, syllable) => {
-      const stages = articulationStages(pinyin);
-      const weight = stages.reduce((sum, stage) => sum + stage.weight, 0);
-      for (const [part, stage] of stages.entries()) {
-        const start = duration;
-        duration += stage.weight * (pinyin.endsWith("5") ? .74 : 1) / weight;
-        timeline.push({...stage, start, end: duration, index: timeline.length, syllable, part, character, pinyin});
+  function render(progress) {
+    sentenceProgress = progress;
+    if (!wordSelected) draw();
+  }
+
+  function finishWordPlayback() {
+    if (!wordPlayback || !wordAudio.ended) return;
+    wordPosition = wordClip.duration;
+    stopWordPlayback();
+    wordPaused = false;
+    draw();
+    syncWordButton();
+  }
+
+  async function playWord() {
+    if (!wordClip) return;
+    if (wordPlayback) {
+      pauseWordPlayback();
+      return;
+    }
+    beforeWordPlayback();
+    if (!wordPaused) {
+      wordAudio.currentTime = 0;
+      wordPosition = 0;
+    }
+    wordPaused = false;
+    const playback = {};
+    wordPlayback = playback;
+    activeStage = null;
+    draw();
+    syncWordButton();
+
+    function advance() {
+      if (wordPlayback !== playback) return;
+      wordPosition = Math.min(wordAudio.currentTime, wordClip.duration);
+      draw();
+      if (wordAudio.ended) finishWordPlayback();
+      else wordFrame = requestAnimationFrame(advance);
+    }
+    try {
+      await wordAudio.play();
+      advance();
+    } catch {
+      if (wordPlayback !== playback) return;
+      stopWordPlayback();
+      syncWordButton();
+      instruction.textContent = "暂时无法播放本字，点击重试。";
+    }
+  }
+
+  function selectWord(syllable) {
+    unloadWordClip();
+    wordSelected = true;
+    wordPosition = 0;
+    wordPaused = false;
+    const track = tracks[syllable];
+    wordStages = [];
+    if (track) {
+      wordClip = track.wordAudio;
+      if (wordClip) wordAudio.src = wordClip.url;
+      const {speechStart = .18, speechEnd = .82, duration = 1} = wordClip ?? {};
+      const rest = {pose: ARTICULATION_REST, syllable, part: -1};
+      const phases = timeArticulationStages(track.wordPhases, speechStart, speechEnd - speechStart);
+      wordStages = [
+        {...rest, start: 0, end: speechStart, title: "准备发音", detail: "从放松口型开始。"},
+        ...phases,
+        {...rest, start: speechEnd, end: duration, title: "放松回位", detail: "发完这一字后，发音器官回到放松位置。"}
+      ];
+    }
+    draw();
+    syncWordButton();
+  }
+
+  function layoutSentence() {
+    const aligned = referenceClip && wordRanges.some(hasWordRange);
+    let position = 0;
+    sentenceStages = tracks.flatMap((track, index) => {
+      const range = wordRanges[index];
+      if (aligned && !hasWordRange(range)) {
+        track.sentence = [];
+      } else if (aligned) {
+        track.sentence = timeSyllableStages(track.phases, ...range);
+      } else {
+        const end = position + (track.pinyin.endsWith("5") ? .74 : 1);
+        track.sentence = timeSyllableStages(track.phases, position, end);
+        position = end;
       }
-      const first = timeline[timeline.length - stages.length];
-      const item = button(character + (pinyin ? " " + toneMarks(pinyin) : "（未注音）"), first);
+      return track.sentence;
+    });
+    [sentenceStart, sentenceEnd] = aligned ? referenceClip.range : [0, position];
+  }
+
+  function setSentenceAudio(clip, ranges) {
+    referenceClip = clip;
+    wordRanges = ranges;
+    layoutSentence();
+    if (!wordSelected) draw();
+  }
+
+  function showSentence() {
+    if (!wordSelected) return;
+    wordSelected = false;
+    unloadWordClip();
+    draw();
+    syncWordButton();
+  }
+
+  function setSyllables(syllables) {
+    unloadWordClip();
+    referenceClip = null;
+    wordRanges = [];
+    wordSelected = false;
+    sentenceProgress = 0;
+    activeSyllable = -1;
+    activeStage = null;
+    stageList.replaceChildren();
+    tracks = syllables.map(({character, pinyin, isolatedPinyin = pinyin, wordAudio = null}, syllable) => {
+      const stages = reading => articulationStages(reading).map((stage, part) => ({...stage, syllable, part}));
+      const phases = stages(pinyin);
+      const wordPhases = isolatedPinyin === pinyin ? phases : stages(isolatedPinyin);
+      return {character, pinyin, isolatedPinyin, wordAudio, phases, wordPhases, sentence: []};
+    });
+    layoutSentence();
+    syllableButtons = tracks.map(({character, pinyin}, syllable) => {
+      const label = "第 " + (syllable + 1) + " 字 " + character + (pinyin ? " " + toneMarks(pinyin) : "（未注音）");
+      const item = createButton(label, () => {
+        selectWord(syllable);
+        if (wordClip) playWord();
+        else beforeWordPlayback();
+      });
       const reading = document.createElement("small");
       reading.textContent = toneMarks(pinyin) || "—";
       item.append(character, reading);
       return item;
     });
     syllableList.replaceChildren(...syllableButtons);
-    if (!timeline.length) {
+    if (!tracks.length) {
       currentReading.textContent = "";
       action.textContent = "等待发音文本";
       action.classList.remove("aspirating");
       instruction.textContent = "选择一条带普通话注音的录音后，可查看动作。";
     }
-    render(0);
+    syncWordButton();
+    draw();
   }
-
-  profile.addEventListener("load", () => render(lastProgress));
-  frontModel.addEventListener("load", () => render(lastProgress));
+  wordPlay.addEventListener("click", playWord);
+  wordAudio.addEventListener("ended", finishWordPlayback);
+  profile.addEventListener("load", draw);
+  frontModel.addEventListener("load", draw);
   setSyllables([]);
-  return {setSyllables, render};
+  return {setSyllables, render, setSentenceAudio, pauseWordPlayback, showSentence};
 }
