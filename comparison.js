@@ -447,7 +447,7 @@ async function selectRecording(index) {
 
 async function loadCatalog() {
   try {
-    const response = await request("./data/samples.json?v=4697d05");
+    const response = await request("./data/samples.json?v=20261128-24");
     const catalog = await response.json();
     samples = catalog.filter(sample => !/[A-Za-zＡ-Ｚａ-ｚ]/u.test(sample.text));
     if (!samples.length) {
@@ -458,8 +458,7 @@ async function loadCatalog() {
     selector.replaceChildren(...samples.map((sample, index) =>
       new Option(sample.number + " · " + sample.text, String(index))));
     selector.disabled = false;
-    const example = samples.findIndex(sample => sample.number === "0030");
-    selectRecording(Math.max(0, example));
+    selectRecording(0);
   } catch (error) {
     controls.transcript.textContent = "示例数据读取失败";
     assessment.reset("无法读取录音清单。");
