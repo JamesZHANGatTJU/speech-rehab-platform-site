@@ -1,5 +1,5 @@
 // Frontal lip and jaw motion uses the same pose and release stage as the side view.
-function paintFrontArticulation(canvas, pose, model, flow, flowProgress) {
+function paintFrontArticulation(canvas, pose, model, flow, flowProgress = 0) {
   const ctx = articulationCanvas(canvas, 300, 270);
   if (!ctx) return;
   const x = 150, mouthY = 171.5;
@@ -57,45 +57,90 @@ function paintFrontArticulation(canvas, pose, model, flow, flowProgress) {
     Q${x + width * .61} ${mouthY + lower + bow} ${x} ${mouthY + lower + bow}
     Q${x - width * .61} ${mouthY + lower + bow} ${left} ${cornerY}Z`);
   const clay = ctx.createLinearGradient(0, mouthY - upper - bow, 0, mouthY + lower + bow);
-  clay.addColorStop(0, "#cfb9b1");
-  clay.addColorStop(.43, "#a97e7c");
-  clay.addColorStop(1, "#ceb4ac");
+  clay.addColorStop(0, "#d4beb6");
+  clay.addColorStop(.43, "#ab807e");
+  clay.addColorStop(1, "#cfb5ad");
   ctx.fillStyle = clay;
   ctx.fill(outer);
   ctx.strokeStyle = "#665153";
   ctx.lineWidth = 1;
+
+  // Subtle upper/lower lip highlight and corner shade for depth on the matte mannequin.
+  ctx.save();
+  ctx.strokeStyle = "rgb(248 232 224 / .38)";
+  ctx.lineWidth = 1.1;
+  ctx.stroke(new Path2D(`M${x - width * .36} ${mouthY - upper - bow * .78} Q${x} ${mouthY - upper - bow * .52} ${x + width * .36} ${mouthY - upper - bow * .78}`));
+  ctx.stroke(new Path2D(`M${x - width * .32} ${mouthY + lower + bow * .68} Q${x} ${mouthY + lower + bow * .82} ${x + width * .32} ${mouthY + lower + bow * .68}`));
+  ctx.restore();
+
   if (gap < .8) {
     ctx.stroke(new Path2D(`M${left} ${mouthY} Q${x} ${mouthY - 1.5} ${right} ${mouthY}`));
   } else {
-    ctx.fillStyle = "#302129";
+    ctx.fillStyle = "#2d1e27";
     ctx.fill(opening);
     ctx.save();
     ctx.clip(opening);
     if (rounding < 4) {
-      ctx.fillStyle = "#e8ded0";
-      ctx.fillRect(left, mouthY - upper - 1, width * 2, Math.min(4, gap * .53));
+      const teeth = ctx.createLinearGradient(0, mouthY - upper - 1, 0, mouthY - upper + 4);
+      teeth.addColorStop(0, "#ece3d5");
+      teeth.addColorStop(1, "#cfc3b4");
+      ctx.fillStyle = teeth;
+      ctx.fillRect(left, mouthY - upper - 1, width * 2, Math.min(4.2, gap * .53));
     }
     if (gap > 8) {
-      ctx.fillStyle = "#925460";
+      const tongueGrad = ctx.createRadialGradient(x, mouthY + lower + 1, 2, x, mouthY + lower + 1, width * .65);
+      tongueGrad.addColorStop(0, "#a7626f");
+      tongueGrad.addColorStop(1, "#793d4a");
+      ctx.fillStyle = tongueGrad;
       ctx.beginPath();
       ctx.ellipse(x, mouthY + lower + 1, width * .63, 4.6, 0, 0, Math.PI * 2);
       ctx.fill();
     }
     ctx.restore();
+    ctx.strokeStyle = "rgb(74 49 54 / .55)";
+    ctx.lineWidth = .9;
+    ctx.stroke(opening);
   }
+
   if (flow === "aspiration") {
     const strength = Math.sin(Math.PI * flowProgress);
-    ctx.strokeStyle = "#abf5ff";
-    ctx.lineWidth = 1.55;
-    for (const distance of [0, 1, 2]) {
-      ctx.globalAlpha = strength * (.9 - distance * .23);
-      const radius = width + 5 + 9 * distance + 6 * flowProgress;
+    if (strength > .02) {
+      ctx.save();
+      const glow = ctx.createRadialGradient(x, mouthY + lower * .35, 3, x, mouthY + lower * .35, width + 32);
+      glow.addColorStop(0, `rgba(140, 240, 255, ${(strength * .24).toFixed(3)})`);
+      glow.addColorStop(1, "rgba(140, 240, 255, 0)");
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(x, mouthY + lower * .35, width + 32, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = "#b4f7ff";
+      ctx.lineWidth = 1.7;
+      for (const distance of [0, 1, 2]) {
+        ctx.globalAlpha = strength * (.94 - distance * .23);
+        const radius = width + 5 + 9 * distance + 7 * flowProgress;
+        for (const angle of [0, Math.PI]) {
+          ctx.beginPath();
+          ctx.ellipse(x, mouthY + lower * .36, radius, radius * .44, 0, angle - .58, angle + .58);
+          ctx.stroke();
+        }
+      }
+      ctx.restore();
+    }
+  } else if (flow === "frication") {
+    const strength = Math.sin(Math.PI * flowProgress);
+    if (strength > .02) {
+      ctx.save();
+      ctx.strokeStyle = "#f2e1c4";
+      ctx.lineWidth = 1.15;
+      ctx.globalAlpha = strength * .65;
+      const radius = width + 3 + 4 * flowProgress;
       for (const angle of [0, Math.PI]) {
         ctx.beginPath();
-        ctx.ellipse(x, mouthY + lower * .36, radius, radius * .43, 0, angle - .55, angle + .55);
+        ctx.ellipse(x, mouthY + lower * .35, radius, radius * .36, 0, angle - .36, angle + .36);
         ctx.stroke();
       }
+      ctx.restore();
     }
-    ctx.globalAlpha = 1;
   }
 }

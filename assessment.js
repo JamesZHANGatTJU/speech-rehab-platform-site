@@ -216,7 +216,7 @@ function assessPronunciation(syllables, originalClip, referenceClip) {
   })};
 }
 
-function createAssessment(panel, guidance) {
+function createAssessment(panel, guidance, callbacks = {}) {
   const passMinimum = 80;
   const attentionBelow = 60;
   panel.querySelector(".assessment-key .assessment-pass").textContent = "≥" + passMinimum + " 通过";
@@ -224,14 +224,58 @@ function createAssessment(panel, guidance) {
   const message = panel.querySelector(".assessment-status");
   const summary = panel.querySelector(".assessment-summary");
   const sentenceMessage = panel.querySelector(".sentence-status");
+  const tableScroll = panel.querySelector(".assessment-scroll");
   const table = panel.querySelector(".assessment-table");
   const body = table.querySelector("tbody");
   const evaluation = guidance.querySelector(".guidance-evaluation");
   const exercises = guidance.querySelector(".guidance-exercises");
+  const filterGroups = [panel.querySelector(".filter-toggle"), guidance.querySelector(".filter-toggle")].filter(Boolean);
+
+  let currentRows = [];
+  let currentMessage = "";
+  let filterWeakOnly = false;
+  let activeSyllable = -1;
+
+  function isWeakRow(row) {
+    return [row.wordScore, row.initialScore, row.finalScore, row.toneScore]
+      .some(score => Number.isFinite(score) && score < passMinimum);
+  }
+
+  function scrollWithinContainer(container, item) {
+    if (!container || !item) return;
+    const cRect = container.getBoundingClientRect();
+    const iRect = item.getBoundingClientRect();
+    if (iRect.top >= cRect.top + 36 && iRect.bottom <= cRect.bottom - 8) return;
+    const targetTop = container.scrollTop + (iRect.top - cRect.top) - Math.max(32, (cRect.height - iRect.height) / 2);
+    container.scrollTo({top: Math.max(0, targetTop), behavior: "smooth"});
+  }
+
+  function syncFilterControls() {
+    const hasRows = currentRows.length > 0;
+    const weakCount = currentRows.filter(isWeakRow).length;
+    for (const group of filterGroups) {
+      group.hidden = !hasRows;
+      const allBtn = group.querySelector('[data-filter="all"]');
+      const weakBtn = group.querySelector('[data-filter="weak"]');
+      if (allBtn) {
+        allBtn.textContent = hasRows ? `全部 (${currentRows.length})` : "全部";
+        allBtn.setAttribute("aria-pressed", String(!filterWeakOnly));
+      }
+      if (weakBtn) {
+        weakBtn.textContent = hasRows ? `仅看薄弱 (${weakCount})` : "仅看薄弱";
+        weakBtn.setAttribute("aria-pressed", String(filterWeakOnly));
+      }
+    }
+  }
 
   function reset(text) {
     summary.hidden = true;
     sentenceMessage.textContent = "";
+    activeSyllable = -1;
+    for (const bar of summary.querySelectorAll(".summary-bar > i")) {
+      bar.style.width = "0%";
+      bar.classList.remove("assessment-pass", "assessment-attention");
+    }
     showRows({message: text});
   }
 
@@ -241,6 +285,7 @@ function createAssessment(panel, guidance) {
     value.textContent = valid ? String(displayed) : "—";
     value.classList.toggle("assessment-pass", valid && displayed >= passMinimum);
     value.classList.toggle("assessment-attention", valid && displayed < attentionBelow);
+    return displayed;
   }
 
   function scoreCell(line, label, score) {
@@ -262,7 +307,13 @@ function createAssessment(panel, guidance) {
     if (!result) return;
     for (const value of summary.querySelectorAll("[data-score]")) {
       const score = result[value.dataset.score];
-      formatScore(value, value.dataset.score === "fluency" ? score?.overall : score);
+      const numeric = formatScore(value, value.dataset.score === "fluency" ? score?.overall : score);
+      const bar = value.parentElement?.querySelector(".summary-bar > i");
+      if (bar) {
+        bar.style.width = numeric !== null ? Math.max(2, numeric) + "%" : "0%";
+        bar.classList.toggle("assessment-pass", numeric !== null && numeric >= passMinimum);
+        bar.classList.toggle("assessment-attention", numeric !== null && numeric < attentionBelow);
+      }
     }
   }
 
@@ -296,20 +347,40 @@ function createAssessment(panel, guidance) {
     return instruction + (vowels[0]?.detail ?? "") + movement + (ending?.detail ?? "");
   }
 
-  function showGuidance(rows, text) {
+  function showGuidance(visibleEntries, text) {
     exercises.replaceChildren();
-    if (!rows.length) {
+    if (!currentRows.length) {
       evaluation.textContent = text || "暂时没有可用于生成建议的逐字评分。";
+      return;
+    }
+    if (!visibleEntries.length) {
+      evaluation.textContent = "本句暂无低于 80 分的薄弱字，可切回「全部」查看。";
       return;
     }
     evaluation.textContent = "";
     const cards = document.createDocumentFragment();
-    for (const row of rows) {
+    for (const {row, index} of visibleEntries) {
       const item = document.createElement("li");
+      item.dataset.syllableIndex = String(index);
+      if (Number.isFinite(row.wordScore)) {
+        item.classList.add(row.wordScore >= passMinimum ? "score-pass"
+          : row.wordScore < attentionBelow ? "score-attention" : "score-mid");
+      }
+      if (index === activeSyllable) item.classList.add("is-active");
+
       const heading = document.createElement("div");
       heading.className = "guidance-exercise-heading";
-      const title = document.createElement("strong");
-      title.textContent = row.character + " · " + (toneMarks(row.pinyin) || "—");
+
+      const titleBtn = document.createElement("button");
+      titleBtn.type = "button";
+      titleBtn.className = "guidance-title-btn";
+      titleBtn.textContent = row.character + " · " + (toneMarks(row.pinyin) || "—");
+      titleBtn.title = "点击播放该字单字示范并定位声学区间";
+      titleBtn.addEventListener("click", () => callbacks.onSelectSyllable?.(index));
+
+      const meta = document.createElement("div");
+      meta.className = "guidance-exercise-meta";
+
       const score = document.createElement("span");
       score.className = "assessment-score";
       formatScore(score, row.wordScore);
@@ -317,7 +388,21 @@ function createAssessment(panel, guidance) {
       wordScore.className = "guidance-word-score";
       wordScore.append("字级 ", score);
       if (score.textContent !== "—") wordScore.append(" 分");
-      heading.append(title, wordScore);
+
+      const listenBtn = document.createElement("button");
+      listenBtn.type = "button";
+      listenBtn.className = "guidance-quick-btn";
+      listenBtn.textContent = "听本字";
+      listenBtn.addEventListener("click", () => callbacks.onSelectSyllable?.(index));
+
+      const pitchBtn = document.createElement("button");
+      pitchBtn.type = "button";
+      pitchBtn.className = "guidance-quick-btn";
+      pitchBtn.textContent = "看基频";
+      pitchBtn.addEventListener("click", () => callbacks.onInspectFeature?.(index, "pitch"));
+
+      meta.append(wordScore, listenBtn, pitchBtn);
+      heading.append(titleBtn, meta);
       item.append(heading);
       cards.append(item);
 
@@ -356,12 +441,33 @@ function createAssessment(panel, guidance) {
     exercises.scrollTop = 0;
   }
 
-  function showRows(result) {
-    const rows = result.rows ?? [];
-    message.textContent = result.message ?? "";
+  function renderFiltered() {
+    syncFilterControls();
+    const entries = currentRows.map((row, index) => ({row, index}));
+    const visible = filterWeakOnly ? entries.filter(({row}) => isWeakRow(row)) : entries;
+
+    if (!currentRows.length) {
+      message.textContent = currentMessage;
+    } else if (!visible.length) {
+      message.textContent = "本句暂无低于 80 分的薄弱字，可切回「全部」查看。";
+    } else {
+      message.textContent = "";
+    }
+
     body.replaceChildren();
-    for (const row of rows) {
+    for (const {row, index} of visible) {
       const line = body.insertRow();
+      line.dataset.syllableIndex = String(index);
+      line.tabIndex = 0;
+      if (index === activeSyllable) line.classList.add("is-active");
+      line.addEventListener("click", () => callbacks.onSelectSyllable?.(index));
+      line.addEventListener("keydown", event => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          callbacks.onSelectSyllable?.(index);
+        }
+      });
+
       const head = document.createElement("th");
       head.scope = "row";
       head.textContent = row.character;
@@ -374,10 +480,46 @@ function createAssessment(panel, guidance) {
       scoreCell(line, row.final, row.finalScore);
       scoreCell(line, ASSESSMENT_TONES[row.tone], row.toneScore);
     }
-    table.hidden = !rows.length;
-    showGuidance(rows, result.message);
+    table.hidden = !visible.length;
+    showGuidance(visible, currentMessage);
   }
 
-  return {reset, showSentence, showRows};
-}
+  function showRows(result) {
+    currentRows = result.rows ?? [];
+    currentMessage = result.message ?? "";
+    renderFiltered();
+  }
 
+  function highlightSyllable(index, {scroll = false} = {}) {
+    activeSyllable = Number.isInteger(index) ? index : -1;
+    let activeRow = null;
+    for (const tr of body.rows) {
+      const matched = Number(tr.dataset.syllableIndex) === activeSyllable;
+      tr.classList.toggle("is-active", matched);
+      if (matched) activeRow = tr;
+    }
+    let activeCard = null;
+    for (const li of exercises.children) {
+      const matched = Number(li.dataset.syllableIndex) === activeSyllable;
+      li.classList.toggle("is-active", matched);
+      if (matched) activeCard = li;
+    }
+    if (scroll) {
+      if (activeRow) scrollWithinContainer(tableScroll, activeRow);
+      if (activeCard) scrollWithinContainer(exercises, activeCard);
+    }
+  }
+
+  for (const group of filterGroups) {
+    group.addEventListener("click", event => {
+      const btn = event.target.closest("button[data-filter]");
+      if (!btn) return;
+      const nextWeak = btn.dataset.filter === "weak";
+      if (nextWeak === filterWeakOnly) return;
+      filterWeakOnly = nextWeak;
+      renderFiltered();
+    });
+  }
+
+  return {reset, showSentence, showRows, highlightSyllable};
+}

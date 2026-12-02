@@ -1,0 +1,476 @@
+{
+  "version": "1.0",
+  "speakers": {
+    "female_std": {
+      "label": "标准女声",
+      "gender": "female"
+    },
+    "male_std": {
+      "label": "沉稳男声",
+      "gender": "male"
+    }
+  },
+  "noiseTracks": [
+    {
+      "id": "babble_1",
+      "speaker": "female_std",
+      "text": "今天上午的天气非常晴朗，我们一起去公园里散步吧。",
+      "audioFile": "babble_1.wav"
+    },
+    {
+      "id": "babble_2",
+      "speaker": "male_std",
+      "text": "刚才图书馆打来电话，提醒大家把借阅的书按时送回去。",
+      "audioFile": "babble_2.wav"
+    },
+    {
+      "id": "babble_3",
+      "speaker": "female_std",
+      "text": "桌子上放着两本厚厚的词典和一支蓝色的钢笔，记得带走。",
+      "audioFile": "babble_3.wav"
+    }
+  ],
+  "modules": {
+    "pureTone": {
+      "frequencies": [250, 500, 1000, 2000, 4000, 8000],
+      "startDbFs": -26,
+      "minDbFs": -60,
+      "maxDbFs": -6,
+      "stepDownDb": 8,
+      "stepUpDb": 4
+    },
+    "ling7": [
+      {
+        "id": "ling_a",
+        "phoneme": "/a/",
+        "label": "啊 (a)",
+        "cue": "张大嘴巴“啊——”，中低频能量丰富",
+        "band": "低中频 (~700–1200 Hz)",
+        "icon": "ling-a",
+        "speaker": "female_std",
+        "ttsText": "啊啊",
+        "promptType": "sustained",
+        "audioFile": "ling_a.wav"
+      },
+      {
+        "id": "ling_i",
+        "phoneme": "/i/",
+        "label": "衣 (i)",
+        "cue": "小老鼠“吱吱衣——”，高频第二共振峰显著",
+        "band": "高频 (~2200–3200 Hz)",
+        "icon": "ling-i",
+        "speaker": "female_std",
+        "ttsText": "衣衣",
+        "promptType": "sustained",
+        "audioFile": "ling_i.wav"
+      },
+      {
+        "id": "ling_u",
+        "phoneme": "/u/",
+        "label": "乌 (u)",
+        "cue": "小火车“呜——”，圆唇低频音素",
+        "band": "低频 (~300–800 Hz)",
+        "icon": "ling-u",
+        "speaker": "female_std",
+        "ttsText": "乌乌",
+        "promptType": "sustained",
+        "audioFile": "ling_u.wav"
+      },
+      {
+        "id": "ling_m",
+        "phoneme": "/m/",
+        "label": "呣 (m)",
+        "cue": "美味冰淇淋“呣——”，双唇闭合鼻音",
+        "band": "极低频 (~250–500 Hz)",
+        "icon": "ling-m",
+        "speaker": "female_std",
+        "ttsText": "呣呣",
+        "promptType": "sustained",
+        "audioFile": "ling_m.wav"
+      },
+      {
+        "id": "ling_n",
+        "phoneme": "/n/",
+        "label": "嗯 (n)",
+        "cue": "小奶牛“嗯——”，舌尖鼻音拓展检验",
+        "band": "低频鼻音 (~280–1000 Hz)",
+        "icon": "ling-n",
+        "speaker": "female_std",
+        "ttsText": "嗯嗯",
+        "promptType": "sustained",
+        "audioFile": "ling_n.wav"
+      },
+      {
+        "id": "ling_sh",
+        "phoneme": "/sh/",
+        "label": "嘘 (sh)",
+        "cue": "手指轻嘘“嘘——”，中高频清擦音",
+        "band": "中高频 (~2000–4000 Hz)",
+        "icon": "ling-sh",
+        "speaker": "female_std",
+        "ttsText": "嘘嘘",
+        "promptType": "sustained",
+        "audioFile": "ling_sh.wav"
+      },
+      {
+        "id": "ling_s",
+        "phoneme": "/s/",
+        "label": "丝 (s)",
+        "cue": "小青蛇“丝——”，高频齿龈清擦音",
+        "band": "极高频 (>4000 Hz)",
+        "icon": "ling-s",
+        "speaker": "female_std",
+        "ttsText": "丝丝",
+        "promptType": "sustained",
+        "audioFile": "ling_s.wav"
+      }
+    ],
+    "speech": {
+      "tones": [
+        {
+          "groupId": "tone_ma",
+          "contrast": "mā / má / mǎ / mà 声调四声对比",
+          "items": [
+            {"id": "tone_ma1", "text": "妈", "pinyin": "mā", "tone": 1, "icon": "item-mama", "speaker": "female_std", "ttsText": "妈妈", "audioFile": "tone_ma1.wav"},
+            {"id": "tone_ma2", "text": "麻", "pinyin": "má", "tone": 2, "icon": "item-rope", "speaker": "female_std", "ttsText": "麻", "audioFile": "tone_ma2.wav"},
+            {"id": "tone_ma3", "text": "马", "pinyin": "mǎ", "tone": 3, "icon": "item-horse", "speaker": "female_std", "ttsText": "马", "audioFile": "tone_ma3.wav"},
+            {"id": "tone_ma4", "text": "骂", "pinyin": "mà", "tone": 4, "icon": "item-scold", "speaker": "female_std", "ttsText": "骂", "audioFile": "tone_ma4.wav"}
+          ]
+        },
+        {
+          "groupId": "tone_tang",
+          "contrast": "tāng / táng / tǎng / tàng 声调四声对比",
+          "items": [
+            {"id": "tone_tang1", "text": "汤", "pinyin": "tāng", "tone": 1, "icon": "item-soup", "speaker": "female_std", "ttsText": "汤", "audioFile": "tone_tang1.wav"},
+            {"id": "tone_tang2", "text": "糖", "pinyin": "táng", "tone": 2, "icon": "item-candy", "speaker": "female_std", "ttsText": "糖", "audioFile": "tone_tang2.wav"},
+            {"id": "tone_tang3", "text": "躺", "pinyin": "tǎng", "tone": 3, "icon": "item-chair", "speaker": "female_std", "ttsText": "躺", "audioFile": "tone_tang3.wav"},
+            {"id": "tone_tang4", "text": "烫", "pinyin": "tàng", "tone": 4, "icon": "item-hotcup", "speaker": "female_std", "ttsText": "烫", "audioFile": "tone_tang4.wav"}
+          ]
+        },
+        {
+          "groupId": "tone_shu",
+          "contrast": "shū / shú / shǔ / shù 声调四声对比",
+          "items": [
+            {"id": "tone_shu1", "text": "书", "pinyin": "shū", "tone": 1, "icon": "item-book", "speaker": "male_std", "ttsText": "书", "audioFile": "tone_shu1.wav"},
+            {"id": "tone_shu2", "text": "熟", "pinyin": "shú", "tone": 2, "icon": "item-ripe", "speaker": "male_std", "ttsText": "熟", "audioFile": "tone_shu2.wav"},
+            {"id": "tone_shu3", "text": "鼠", "pinyin": "shǔ", "tone": 3, "icon": "ling-i", "speaker": "male_std", "ttsText": "鼠", "audioFile": "tone_shu3.wav"},
+            {"id": "tone_shu4", "text": "树", "pinyin": "shù", "tone": 4, "icon": "item-tree", "speaker": "male_std", "ttsText": "树", "audioFile": "tone_shu4.wav"}
+          ]
+        },
+        {
+          "groupId": "tone_ba",
+          "contrast": "bā / bá / bǎ / bà 声调四声对比",
+          "items": [
+            {"id": "tone_ba1", "text": "八", "pinyin": "bā", "tone": 1, "icon": "item-eight", "speaker": "male_std", "ttsText": "八", "audioFile": "tone_ba1.wav"},
+            {"id": "tone_ba2", "text": "拔", "pinyin": "bá", "tone": 2, "icon": "item-pull", "speaker": "male_std", "ttsText": "拔", "audioFile": "tone_ba2.wav"},
+            {"id": "tone_ba3", "text": "靶", "pinyin": "bǎ", "tone": 3, "icon": "item-target", "speaker": "male_std", "ttsText": "靶", "audioFile": "tone_ba3.wav"},
+            {"id": "tone_ba4", "text": "爸", "pinyin": "bà", "tone": 4, "icon": "item-dad", "speaker": "male_std", "ttsText": "爸", "audioFile": "tone_ba4.wav"}
+          ]
+        }
+      ],
+      "chars": [
+        {
+          "groupId": "char_aspiration",
+          "contrast": "送气与不送气声母辨别（b/p、d/t）",
+          "items": [
+            {"id": "char_bao", "text": "包", "pinyin": "bāo", "icon": "item-bag", "speaker": "female_std", "ttsText": "包", "audioFile": "char_bao.wav"},
+            {"id": "char_pao", "text": "抛", "pinyin": "pāo", "icon": "item-throw", "speaker": "female_std", "ttsText": "抛", "audioFile": "char_pao.wav"},
+            {"id": "char_dao", "text": "刀", "pinyin": "dāo", "icon": "item-knife", "speaker": "female_std", "ttsText": "刀", "audioFile": "char_dao.wav"},
+            {"id": "char_tao", "text": "桃", "pinyin": "táo", "icon": "item-peach", "speaker": "female_std", "ttsText": "桃", "audioFile": "char_tao.wav"}
+          ]
+        },
+        {
+          "groupId": "char_retroflex",
+          "contrast": "平舌与翘舌声母辨别（s/sh）",
+          "items": [
+            {"id": "char_si", "text": "四", "pinyin": "sì", "icon": "item-four", "speaker": "female_std", "ttsText": "四", "audioFile": "char_si.wav"},
+            {"id": "char_shi", "text": "柿", "pinyin": "shì", "icon": "item-persimmon", "speaker": "female_std", "ttsText": "柿", "audioFile": "char_shi.wav"},
+            {"id": "char_san", "text": "伞", "pinyin": "sǎn", "icon": "item-umbrella", "speaker": "female_std", "ttsText": "伞", "audioFile": "char_san.wav"},
+            {"id": "char_shan", "text": "山", "pinyin": "shān", "icon": "item-mountain", "speaker": "female_std", "ttsText": "山", "audioFile": "char_shan.wav"}
+          ]
+        },
+        {
+          "groupId": "char_nasal_coda",
+          "contrast": "前鼻音与后鼻音辨别（-n/-ng）",
+          "items": [
+            {"id": "char_jin", "text": "金", "pinyin": "jīn", "icon": "item-gold", "speaker": "male_std", "ttsText": "金", "audioFile": "char_jin.wav"},
+            {"id": "char_jing", "text": "鲸", "pinyin": "jīng", "icon": "item-whale", "speaker": "male_std", "ttsText": "鲸", "audioFile": "char_jing.wav"},
+            {"id": "char_pen", "text": "盆", "pinyin": "pén", "icon": "item-basin", "speaker": "male_std", "ttsText": "盆", "audioFile": "char_pen.wav"},
+            {"id": "char_peng", "text": "棚", "pinyin": "péng", "icon": "item-shed", "speaker": "male_std", "ttsText": "棚", "audioFile": "char_peng.wav"}
+          ]
+        },
+        {
+          "groupId": "char_lateral_velar",
+          "contrast": "边音/鼻音与舌根音辨别（l/n、g/h）",
+          "items": [
+            {"id": "char_li", "text": "梨", "pinyin": "lí", "icon": "item-pear", "speaker": "male_std", "ttsText": "梨", "audioFile": "char_li.wav"},
+            {"id": "char_ni", "text": "泥", "pinyin": "ní", "icon": "item-mud", "speaker": "male_std", "ttsText": "泥", "audioFile": "char_ni.wav"},
+            {"id": "char_gu", "text": "鼓", "pinyin": "gǔ", "icon": "item-drum", "speaker": "male_std", "ttsText": "鼓", "audioFile": "char_gu.wav"},
+            {"id": "char_hu", "text": "虎", "pinyin": "hǔ", "icon": "item-tiger", "speaker": "male_std", "ttsText": "虎", "audioFile": "char_hu.wav"}
+          ]
+        }
+      ],
+      "words": [
+        {
+          "groupId": "word_fruit",
+          "contrast": "常见水果词汇辨别",
+          "items": [
+            {"id": "word_pingguo", "text": "苹果", "pinyin": "píng guǒ", "icon": "item-apple", "speaker": "female_std", "ttsText": "苹果", "audioFile": "word_pingguo.wav"},
+            {"id": "word_xiangjiao", "text": "香蕉", "pinyin": "xiāng jiāo", "icon": "item-banana", "speaker": "female_std", "ttsText": "香蕉", "audioFile": "word_xiangjiao.wav"},
+            {"id": "word_xigua", "text": "西瓜", "pinyin": "xī guā", "icon": "item-watermelon", "speaker": "female_std", "ttsText": "西瓜", "audioFile": "word_xigua.wav"},
+            {"id": "word_caomei", "text": "草莓", "pinyin": "cǎo méi", "icon": "item-strawberry", "speaker": "female_std", "ttsText": "草莓", "audioFile": "word_caomei.wav"}
+          ]
+        },
+        {
+          "groupId": "word_homophone",
+          "contrast": "双音节近音词语分辨",
+          "items": [
+            {"id": "word_yanjing1", "text": "眼镜", "pinyin": "yǎn jìng", "icon": "item-glasses", "speaker": "female_std", "ttsText": "眼镜", "audioFile": "word_yanjing1.wav"},
+            {"id": "word_yanjing2", "text": "眼睛", "pinyin": "yǎn jīng", "icon": "item-eye", "speaker": "female_std", "ttsText": "眼睛", "audioFile": "word_yanjing2.wav"},
+            {"id": "word_yanxi", "text": "演戏", "pinyin": "yǎn xì", "icon": "item-stage", "speaker": "female_std", "ttsText": "演戏", "audioFile": "word_yanxi.wav"},
+            {"id": "word_yanguan", "text": "盐罐", "pinyin": "yán guàn", "icon": "item-salt", "speaker": "female_std", "ttsText": "盐罐", "audioFile": "word_yanguan.wav"}
+          ]
+        },
+        {
+          "groupId": "word_gong",
+          "contrast": "同声首字词语分辨（公-）",
+          "items": [
+            {"id": "word_gongji", "text": "公鸡", "pinyin": "gōng jī", "icon": "item-rooster", "speaker": "male_std", "ttsText": "公鸡", "audioFile": "word_gongji.wav"},
+            {"id": "word_gongjiao", "text": "公交", "pinyin": "gōng jiāo", "icon": "item-bus", "speaker": "male_std", "ttsText": "公交", "audioFile": "word_gongjiao.wav"},
+            {"id": "word_gongyuan", "text": "公园", "pinyin": "gōng yuán", "icon": "item-park", "speaker": "male_std", "ttsText": "公园", "audioFile": "word_gongyuan.wav"},
+            {"id": "word_gonglu", "text": "公路", "pinyin": "gōng lù", "icon": "item-road", "speaker": "male_std", "ttsText": "公路", "audioFile": "word_gonglu.wav"}
+          ]
+        },
+        {
+          "groupId": "word_weather",
+          "contrast": "自然天气日常词语辨别",
+          "items": [
+            {"id": "word_xiayu", "text": "下雨", "pinyin": "xià yǔ", "icon": "item-rain", "speaker": "male_std", "ttsText": "下雨", "audioFile": "word_xiayu.wav"},
+            {"id": "word_xiaxue", "text": "下雪", "pinyin": "xià xuě", "icon": "item-snow", "speaker": "male_std", "ttsText": "下雪", "audioFile": "word_xiaxue.wav"},
+            {"id": "word_dafeng", "text": "大风", "pinyin": "dà fēng", "icon": "item-wind", "speaker": "male_std", "ttsText": "大风", "audioFile": "word_dafeng.wav"},
+            {"id": "word_taiyang", "text": "太阳", "pinyin": "tài yáng", "icon": "item-sun", "speaker": "male_std", "ttsText": "太阳", "audioFile": "word_taiyang.wav"}
+          ]
+        }
+      ],
+      "sentences": [
+        {
+          "groupId": "sent_home",
+          "contrast": "居家情景短句理解",
+          "items": [
+            {"id": "sent_cat", "text": "小猫在桌子上睡觉。", "pinyin": "xiǎo māo zài zhuō zi shàng shuì jiào", "shortLabel": "小猫在桌子上睡觉", "icon": "item-cat-sleep", "speaker": "female_std", "ttsText": "小猫在桌子上睡觉。", "audioFile": "sent_cat.wav"},
+            {"id": "sent_cup", "text": "请把红色的杯子递给我。", "pinyin": "qǐng bǎ hóng sè de bēi zi dì gěi wǒ", "shortLabel": "把红杯子递给我", "icon": "item-redcup", "speaker": "female_std", "ttsText": "请把红色的杯子递给我。", "audioFile": "sent_cup.wav"},
+            {"id": "sent_dog", "text": "小狗在门外高兴地摇尾巴。", "pinyin": "xiǎo gǒu zài mén wài gāo xìng de yáo wěi ba", "shortLabel": "小狗在门外摇尾巴", "icon": "item-dog", "speaker": "female_std", "ttsText": "小狗在门外高兴地摇尾巴。", "audioFile": "sent_dog.wav"},
+            {"id": "sent_clock", "text": "墙上的挂钟已经指向八点。", "pinyin": "qiáng shàng de guà zhōng yǐ jīng zhǐ xiàng bā diǎn", "shortLabel": "墙上挂钟指向八点", "icon": "item-clock", "speaker": "female_std", "ttsText": "墙上的挂钟已经指向八点。", "audioFile": "sent_clock.wav"}
+          ]
+        },
+        {
+          "groupId": "sent_daily",
+          "contrast": "生活出行短句理解",
+          "items": [
+            {"id": "sent_rain", "text": "今天下午可能会下大雨。", "pinyin": "jīn tiān xià wǔ kě néng huì xià dà yǔ", "shortLabel": "今天下午会下大雨", "icon": "item-rain", "speaker": "male_std", "ttsText": "今天下午可能会下大雨。", "audioFile": "sent_rain.wav"},
+            {"id": "sent_berry", "text": "妹妹很喜欢吃甜甜的草莓。", "pinyin": "mèi mei hěn xǐ huan chī tián tián de cǎo méi", "shortLabel": "妹妹喜欢吃草莓", "icon": "item-strawberry", "speaker": "male_std", "ttsText": "妹妹很喜欢吃甜甜的草莓。", "audioFile": "sent_berry.wav"},
+            {"id": "sent_bus", "text": "我们坐公交车去公园玩吧。", "pinyin": "wǒ men zuò gōng jiāo chē qù gōng yuán wán ba", "shortLabel": "坐公交去公园玩", "icon": "item-bus", "speaker": "male_std", "ttsText": "我们坐公交车去公园玩吧。", "audioFile": "sent_bus.wav"},
+            {"id": "sent_apple", "text": "盘子里放着三个大红苹果。", "pinyin": "pán zi lǐ fàng zhe sān gè dà hóng píng guǒ", "shortLabel": "盘子里有红苹果", "icon": "item-apple", "speaker": "male_std", "ttsText": "盘子里放着三个大红苹果。", "audioFile": "sent_apple.wav"}
+          ]
+        },
+        {
+          "groupId": "sent_school",
+          "contrast": "校园与学习短句理解",
+          "items": [
+            {"id": "sent_read", "text": "姐姐正在书桌前认真看书。", "pinyin": "jiě jie zhèng zài shū zhuō qián rèn zhēn kàn shū", "shortLabel": "姐姐在认真看书", "icon": "item-book", "speaker": "female_std", "ttsText": "姐姐正在书桌前认真看书。", "audioFile": "sent_read.wav"},
+            {"id": "sent_umbrella", "text": "出门的时候别忘了带雨伞。", "pinyin": "chū mén de shí hou bié wàng le dài yǔ sǎn", "shortLabel": "出门别忘带雨伞", "icon": "item-umbrella", "speaker": "female_std", "ttsText": "出门的时候别忘了带雨伞。", "audioFile": "sent_umbrella.wav"},
+            {"id": "sent_bag", "text": "我的蓝色书包放在椅子上。", "pinyin": "wǒ de lán sè shū bāo fàng zài yǐ zi shàng", "shortLabel": "书包放在椅子上", "icon": "item-bag", "speaker": "female_std", "ttsText": "我的蓝色书包放在椅子上。", "audioFile": "sent_bag.wav"},
+            {"id": "sent_sun", "text": "早晨的太阳从东边升起来。", "pinyin": "zǎo chen de tài yáng cóng dōng biān shēng qǐ lái", "shortLabel": "太阳从东边升起", "icon": "item-sun", "speaker": "female_std", "ttsText": "早晨的太阳从东边升起来。", "audioFile": "sent_sun.wav"}
+          ]
+        }
+      ]
+    },
+    "paralinguistic": {
+      "emotion": [
+        {
+          "id": "emo_happy_1",
+          "text": "太好了，这次比赛我们拿到第一名了！",
+          "ttsText": "太好了！哇，这次比赛我们拿到第一名了！",
+          "stylePreset": "happy",
+          "instruct": "用非常开心、兴奋、语调明亮上扬的语气朗读",
+          "speaker": "female_std",
+          "target": "happy",
+          "audioFile": "emo_happy_1.wav",
+          "acousticCue": "开心情绪通常表现为基频均值明显升高、音高起伏跨度更大且语速偏快。",
+          "options": [
+            {"value": "happy", "label": "高兴", "icon": "emo-happy"},
+            {"value": "sad", "label": "悲伤", "icon": "emo-sad"},
+            {"value": "angry", "label": "愤怒", "icon": "emo-angry"},
+            {"value": "calm", "label": "平静", "icon": "emo-calm"}
+          ]
+        },
+        {
+          "id": "emo_sad_1",
+          "text": "他一直没有回来，大家心里都空落落的。",
+          "ttsText": "唉……他一直没有回来，大家心里都空落落的。",
+          "stylePreset": "sad",
+          "instruct": "用低落、委屈、语速偏慢且音高下沉的悲伤语气朗读",
+          "speaker": "female_std",
+          "target": "sad",
+          "audioFile": "emo_sad_1.wav",
+          "acousticCue": "悲伤情绪常见语速放缓、句末音高下降、短时能量偏弱且伴随停顿。",
+          "options": [
+            {"value": "happy", "label": "高兴", "icon": "emo-happy"},
+            {"value": "sad", "label": "悲伤", "icon": "emo-sad"},
+            {"value": "angry", "label": "愤怒", "icon": "emo-angry"},
+            {"value": "calm", "label": "平静", "icon": "emo-calm"}
+          ]
+        },
+        {
+          "id": "emo_angry_1",
+          "text": "我已经说过很多遍了，别再这样做了！",
+          "ttsText": "我已经说过很多遍了！不要再这样做了！",
+          "stylePreset": "angry",
+          "instruct": "用生气、严厉、重音强烈、短促有力的愤怒语气朗读",
+          "speaker": "male_std",
+          "target": "angry",
+          "audioFile": "emo_angry_1.wav",
+          "acousticCue": "愤怒情绪表现为音量与高频能量显著增强、辅音起音干脆、音高骤升骤降。",
+          "options": [
+            {"value": "happy", "label": "高兴", "icon": "emo-happy"},
+            {"value": "sad", "label": "悲伤", "icon": "emo-sad"},
+            {"value": "angry", "label": "愤怒", "icon": "emo-angry"},
+            {"value": "calm", "label": "平静", "icon": "emo-calm"}
+          ]
+        },
+        {
+          "id": "emo_calm_1",
+          "text": "明天的会议安排在上午九点准时开始。",
+          "ttsText": "明天的会议安排在上午九点准时开始。",
+          "stylePreset": "calm",
+          "instruct": "用平稳、温和、不带强烈情绪波动的陈述语气朗读",
+          "speaker": "male_std",
+          "target": "calm",
+          "audioFile": "emo_calm_1.wav",
+          "acousticCue": "平静陈述的音高曲线平稳、重音分布均匀，无剧烈强弱突变。",
+          "options": [
+            {"value": "happy", "label": "高兴", "icon": "emo-happy"},
+            {"value": "sad", "label": "悲伤", "icon": "emo-sad"},
+            {"value": "angry", "label": "愤怒", "icon": "emo-angry"},
+            {"value": "calm", "label": "平静", "icon": "emo-calm"}
+          ]
+        }
+      ],
+      "focus": [
+        {
+          "id": "focus_who",
+          "text": "明天早上我和妹妹坐火车去北京。",
+          "ttsText": "明天早上，是我和妹妹，坐火车去北京。",
+          "stylePreset": "focus_early",
+          "instruct": "重读强调人物「我和妹妹」，其余部分平滑过渡",
+          "speaker": "female_std",
+          "target": "who",
+          "audioFile": "focus_who.wav",
+          "acousticCue": "焦点重音落在“我和妹妹”上时，该词段音高抬升、时长拉长且能量更集中。",
+          "options": [
+            {"value": "who", "label": "强调“谁去”（我和妹妹）", "icon": "focus-who"},
+            {"value": "when", "label": "强调“何时去”（明天早上）", "icon": "focus-when"},
+            {"value": "how", "label": "强调“怎么去”（坐火车）", "icon": "item-bus"},
+            {"value": "where", "label": "强调“去哪里”（北京）", "icon": "focus-where"}
+          ]
+        },
+        {
+          "id": "focus_when",
+          "text": "明天早上我和妹妹坐火车去北京。",
+          "ttsText": "明天早上！我和妹妹坐火车去北京。",
+          "stylePreset": "focus_head",
+          "instruct": "重读强调时间「明天早上」，后面音高自然回落",
+          "speaker": "female_std",
+          "target": "when",
+          "audioFile": "focus_when.wav",
+          "acousticCue": "焦点放在句首“明天早上”时，句首声学能量与音高最高，后续成分压缩降阶。",
+          "options": [
+            {"value": "who", "label": "强调“谁去”（我和妹妹）", "icon": "focus-who"},
+            {"value": "when", "label": "强调“何时去”（明天早上）", "icon": "focus-when"},
+            {"value": "how", "label": "强调“怎么去”（坐火车）", "icon": "item-bus"},
+            {"value": "where", "label": "强调“去哪里”（北京）", "icon": "focus-where"}
+          ]
+        },
+        {
+          "id": "focus_where",
+          "text": "明天早上我和妹妹坐火车去北京。",
+          "ttsText": "明天早上我和妹妹坐火车去，北京！",
+          "stylePreset": "focus_tail",
+          "instruct": "重读强调目的地「北京」，在句尾把音高和音量拉足",
+          "speaker": "female_std",
+          "target": "where",
+          "audioFile": "focus_where.wav",
+          "acousticCue": "句尾焦点“北京”的音高域明显扩展、字长延长，形成明显的句末强调。",
+          "options": [
+            {"value": "who", "label": "强调“谁去”（我和妹妹）", "icon": "focus-who"},
+            {"value": "when", "label": "强调“何时去”（明天早上）", "icon": "focus-when"},
+            {"value": "how", "label": "强调“怎么去”（坐火车）", "icon": "item-bus"},
+            {"value": "where", "label": "强调“去哪里”（北京）", "icon": "focus-where"}
+          ]
+        }
+      ],
+      "pragmatics": [
+        {
+          "id": "prag_sarcasm_1",
+          "text": "你可真是太准时了。",
+          "ttsText": "哼，你可真是——太准时了。",
+          "stylePreset": "sarcasm",
+          "instruct": "用阴阳怪气、拖长腔调、明显讽刺迟到的语气说",
+          "speaker": "female_std",
+          "target": "sarcasm",
+          "audioFile": "prag_sarcasm_1.wav",
+          "acousticCue": "讽刺反语常带有拉长的拖腔、先抑后沉的夸张音高变化及明显的重音停顿。",
+          "options": [
+            {"value": "sincere", "label": "真诚夸赞", "icon": "intent-sincere"},
+            {"value": "sarcasm", "label": "讽刺反语", "icon": "intent-sarcasm"}
+          ]
+        },
+        {
+          "id": "prag_sincere_1",
+          "text": "你可真是太准时了。",
+          "ttsText": "哇，你可真是太准时了！",
+          "stylePreset": "sincere",
+          "instruct": "用真诚赞赏、轻快温暖的口吻说",
+          "speaker": "female_std",
+          "target": "sincere",
+          "audioFile": "prag_sincere_1.wav",
+          "acousticCue": "真诚赞美语流连贯自然、重音明亮轻快，没有刻意的停顿拖长。",
+          "options": [
+            {"value": "sincere", "label": "真诚夸赞", "icon": "intent-sincere"},
+            {"value": "sarcasm", "label": "讽刺反语", "icon": "intent-sarcasm"}
+          ]
+        },
+        {
+          "id": "prag_sarcasm_2",
+          "text": "这主意可真是绝了。",
+          "ttsText": "呵……这主意，可真是——绝了。",
+          "stylePreset": "sarcasm",
+          "instruct": "用冷笑、怀疑、无奈讽刺的反语语气说",
+          "speaker": "male_std",
+          "target": "sarcasm",
+          "audioFile": "prag_sarcasm_2.wav",
+          "acousticCue": "反讽语气在关键词前会有明显停顿，音调压低或拉平并拉长尾字。",
+          "options": [
+            {"value": "sincere", "label": "真诚夸赞", "icon": "intent-sincere"},
+            {"value": "sarcasm", "label": "讽刺反语", "icon": "intent-sarcasm"}
+          ]
+        },
+        {
+          "id": "prag_sincere_2",
+          "text": "房间收拾得真干净呀。",
+          "ttsText": "房间收拾得真干净呀！",
+          "stylePreset": "sincere",
+          "instruct": "用由衷开心、赞美鼓励的语气说",
+          "speaker": "male_std",
+          "target": "sincere",
+          "audioFile": "prag_sincere_2.wav",
+          "acousticCue": "真诚赞扬语气词“呀”音高轻扬收尾，整体音质清亮柔和。",
+          "options": [
+            {"value": "sincere", "label": "真诚夸赞", "icon": "intent-sincere"},
+            {"value": "sarcasm", "label": "讽刺反语", "icon": "intent-sarcasm"}
+          ]
+        }
+      ]
+    }
+  }
+}

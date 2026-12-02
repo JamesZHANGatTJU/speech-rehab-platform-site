@@ -141,7 +141,26 @@ function articulationCanvas(canvas, width, height) {
   return ctx;
 }
 
-function paintArticulation(canvas, pose, marker, profile, flow, flowProgress) {
+function activeAnatomyParts(pose, marker, flow) {
+  const active = new Set();
+  if (pose.velum > .4) active.add("软腭");
+  if (Math.abs(pose.lips) >= 3 || flow) active.add("嘴唇");
+  if (pose.jaw >= 11) active.add("下颌");
+  if (marker) {
+    const [mx] = marker;
+    if (mx <= 145) active.add("嘴唇");
+    else if (mx <= 195) active.add("舌尖");
+    else if (mx <= 235) active.add("硬腭");
+    else active.add("软腭");
+  } else {
+    if (pose.tipY <= 145 || Math.abs(pose.tipX - ARTICULATION_REST.tipX) > 6) active.add("舌尖");
+    if (pose.blade <= 135) active.add("硬腭");
+    if (pose.back <= 130) active.add("软腭");
+  }
+  return active;
+}
+
+function paintArticulation(canvas, pose, marker, profile, flow, flowProgress = 0, highlightParts = null) {
   const ctx = articulationCanvas(canvas, 440, 270);
   if (!ctx) return;
   function path(shape, fill, stroke, line = 1.5) {
@@ -205,9 +224,14 @@ function paintArticulation(canvas, pose, marker, profile, flow, flowProgress) {
   path(`M145 ${145 + jaw} L154 ${144 + jaw} L159 ${153 + jaw} L149 ${154 + jaw}Z`,
     "#fff1df", "#b98a83", 1);
   if (velum > .4) {
-    ctx.setLineDash([4, 4]);
-    path("M281 143 Q289 122 268 103 Q235 72 153 91", "", "#8be8f1", 1.8);
+    ctx.save();
+    ctx.setLineDash([5, 4]);
+    ctx.lineDashOffset = -flowProgress * 18;
+    path("M281 143 Q289 122 268 103 Q235 72 153 91", "", "#8be8f1", 2.1);
     ctx.setLineDash([]);
+    // Subtle nasal exit arrowhead near nostril.
+    path("M158 87 L150 91 L157 95", "", "#a6f4fc", 1.8);
+    ctx.restore();
   }
   ctx.restore();
 
@@ -215,18 +239,33 @@ function paintArticulation(canvas, pose, marker, profile, flow, flowProgress) {
   const mouthY = 65 + .84 * (135 + lowerLipY) / 2;
   if (flow) paintOralFlow(ctx, mouthX, mouthY, flow, flowProgress);
 
+  const activeParts = highlightParts;
   function label(text, x, y, anchorX, anchorY, color) {
     const targetX = 50 + .66 * anchorX;
     const targetY = 65 + .84 * anchorY;
     const onLeft = x < targetX;
     const lineStart = x + (onLeft ? 6 : -6);
-    path(`M${lineStart} ${y} L${targetX} ${targetY}`, "", color, 1.8);
+    const isHighlighted = !activeParts || activeParts.size === 0 || activeParts.has(text);
+    ctx.save();
+    ctx.globalAlpha = isHighlighted ? 1 : .44;
+    path(`M${lineStart} ${y} L${targetX} ${targetY}`, "", color, isHighlighted && activeParts?.size ? 2.2 : 1.7);
+    if (isHighlighted && activeParts?.size) {
+      ctx.beginPath();
+      ctx.arc(targetX, targetY, 3, 0, Math.PI * 2);
+      ctx.fillStyle = color;
+      ctx.fill();
+    }
     ctx.textAlign = onLeft ? "right" : "left";
     ctx.strokeStyle = "#0b1022";
     ctx.lineWidth = 3.5;
+    if (isHighlighted && activeParts?.size) {
+      ctx.shadowColor = color;
+      ctx.shadowBlur = 6;
+    }
     ctx.strokeText(text, x, y);
     ctx.fillStyle = color;
     ctx.fillText(text, x, y);
+    ctx.restore();
   }
   ctx.save();
   ctx.font = '700 30px "Microsoft YaHei UI", sans-serif';
@@ -240,34 +279,58 @@ function paintArticulation(canvas, pose, marker, profile, flow, flowProgress) {
   if (marker) {
     const [x, y] = marker;
     const centerX = x === 122 ? lipX : x;
+    const mx = 50 + .66 * centerX;
+    const my = 65 + .84 * y;
+    const pulse = 5 + 4.5 * Math.sin(Math.PI * flowProgress);
+    ctx.save();
     ctx.beginPath();
-    ctx.arc(50 + .66 * centerX, 65 + .84 * y, 5, 0, Math.PI * 2);
-    ctx.strokeStyle = "#fceab6";
-    ctx.lineWidth = 1.6;
+    ctx.arc(mx, my, pulse, 0, Math.PI * 2);
+    ctx.strokeStyle = `rgba(252, 234, 182, ${(0.42 * (1 - flowProgress * .5)).toFixed(3)})`;
+    ctx.lineWidth = 1.4;
     ctx.stroke();
+
+    ctx.beginPath();
+    ctx.arc(mx, my, 4.8, 0, Math.PI * 2);
+    ctx.strokeStyle = "#fceab6";
+    ctx.lineWidth = 1.8;
+    ctx.stroke();
+    ctx.restore();
   }
 }
 
 function paintOralFlow(ctx, x, y, kind, progress) {
   const aspiration = kind === "aspiration";
+  const frication = kind === "frication";
   const strength = Math.sin(Math.PI * progress);
   if (strength < .02) return;
-  const reach = (aspiration ? 79 : kind === "frication" ? 29 : 15) * (.55 + progress * .45);
-  const spread = aspiration ? 15 : 4;
+  const reach = (aspiration ? 82 : frication ? 32 : 16) * (.55 + progress * .45);
+  const spread = aspiration ? 16 : frication ? 6 : 4;
   ctx.save();
-  ctx.globalAlpha = strength * (aspiration ? 1 : .7);
+  ctx.globalAlpha = strength * (aspiration ? 1 : .75);
   const fade = ctx.createLinearGradient(x - reach, y, x, y);
   fade.addColorStop(0, "#8de6f200");
-  fade.addColorStop(1, aspiration ? "#c8fbff" : "#dbccb6");
+  fade.addColorStop(1, aspiration ? "#d0fcff" : frication ? "#f2e1c4" : "#dbccb6");
   ctx.strokeStyle = fade;
-  ctx.lineWidth = aspiration ? 2.4 : 1.5;
-  for (const offset of [-1, 0, 1]) {
+  ctx.lineWidth = aspiration ? 2.5 : 1.5;
+  const offsets = aspiration ? [-1.3, -.5, .5, 1.3] : [-1, 0, 1];
+  for (const offset of offsets) {
     ctx.beginPath();
-    ctx.moveTo(x - 3, y + offset * 1.8);
+    ctx.moveTo(x - 3, y + offset * 1.6);
     ctx.bezierCurveTo(x - reach * .35, y + offset * spread * .33,
                       x - reach * .66, y + offset * spread,
                       x - reach, y + offset * spread + 1);
     ctx.stroke();
+  }
+  if (aspiration) {
+    ctx.fillStyle = "#c9fbff";
+    for (const [ratio, dy] of [[.45, -4], [.68, 3], [.85, -1.5]]) {
+      const px = x - reach * ratio;
+      const py = y + dy * (.5 + progress * .7);
+      ctx.globalAlpha = strength * (1 - ratio * .55);
+      ctx.beginPath();
+      ctx.arc(px, py, 1.6, 0, Math.PI * 2);
+      ctx.fill();
+    }
   }
   ctx.restore();
 }
@@ -297,7 +360,7 @@ function hasWordRange(range) {
   return Array.isArray(range) && Number.isFinite(range[0]) && Number.isFinite(range[1]) && range[1] > range[0];
 }
 
-function createArticulation(panel, onSeek, beforeWordPlayback) {
+function createArticulation(panel, onSeek, beforeWordPlayback, callbacks = {}) {
   const sideCanvas = panel.querySelector(".articulation-side canvas");
   const frontCanvas = panel.querySelector(".articulation-front canvas");
   const syllableList = panel.querySelector(".articulation-syllables");
@@ -306,6 +369,9 @@ function createArticulation(panel, onSeek, beforeWordPlayback) {
   const action = panel.querySelector(".articulation-action");
   const instruction = panel.querySelector(".articulation-instruction");
   const wordPlay = panel.querySelector(".articulation-word-play");
+  const wordLoopBtn = panel.querySelector(".articulation-word-loop");
+  const wordProgressWrap = panel.querySelector(".articulation-word-progress");
+  const wordProgressFill = wordProgressWrap?.querySelector("i");
   const profile = new Image();
   profile.src = "./articulation-profile.png";
   const frontModel = new Image();
@@ -320,6 +386,7 @@ function createArticulation(panel, onSeek, beforeWordPlayback) {
   let tracks = [], sentenceStages = [], syllableButtons = [], stageButtons = [];
   let activeSyllable = -1, activeStage = null, activeAsWord = false;
   let wordStages = [], wordPosition = 0, wordFrame = 0, wordPaused = false;
+  let wordLoopEnabled = false, wordLoopTimer = 0;
   let referenceClip = null, wordRanges = [], wordClip = null, wordPlayback = null;
 
   function createButton(label, click) {
@@ -330,9 +397,32 @@ function createArticulation(panel, onSeek, beforeWordPlayback) {
     return item;
   }
 
+  function clearWordLoopTimer() {
+    if (wordLoopTimer) {
+      clearTimeout(wordLoopTimer);
+      wordLoopTimer = 0;
+    }
+  }
+
+  function syncWordProgress() {
+    if (!wordProgressWrap || !wordProgressFill) return;
+    wordProgressWrap.hidden = !wordSelected || !wordClip;
+    if (!wordSelected || !wordClip || !wordClip.duration) {
+      wordProgressFill.style.width = "0%";
+      return;
+    }
+    const ratio = Math.max(0, Math.min(1, wordPosition / wordClip.duration));
+    wordProgressFill.style.width = (ratio * 100).toFixed(1) + "%";
+  }
+
   function syncWordButton() {
     wordPlay.hidden = !wordSelected;
     wordPlay.disabled = !wordClip;
+    if (wordLoopBtn) {
+      wordLoopBtn.hidden = !wordSelected || !wordClip;
+      wordLoopBtn.setAttribute("aria-pressed", String(wordLoopEnabled));
+    }
+    syncWordProgress();
     if (!wordClip) {
       wordPlay.textContent = "本字暂无克隆音频";
       return;
@@ -342,6 +432,7 @@ function createArticulation(panel, onSeek, beforeWordPlayback) {
   }
 
   function stopWordPlayback() {
+    clearWordLoopTimer();
     wordPlayback = null;
     cancelAnimationFrame(wordFrame);
     wordFrame = 0;
@@ -349,6 +440,7 @@ function createArticulation(panel, onSeek, beforeWordPlayback) {
   }
 
   function pauseWordPlayback() {
+    clearWordLoopTimer();
     if (!wordPlayback) return;
     wordPosition = Math.min(wordAudio.currentTime, wordClip.duration);
     stopWordPlayback();
@@ -398,6 +490,7 @@ function createArticulation(panel, onSeek, beforeWordPlayback) {
       return item;
     });
     stageList.replaceChildren(...stageButtons);
+    callbacks.onSyllableSelect?.(syllable, wordSelected ? "word" : "sentence");
   }
 
   function showStage(stage) {
@@ -432,8 +525,11 @@ function createArticulation(panel, onSeek, beforeWordPlayback) {
     const eased = fraction * fraction * (3 - 2 * fraction);
     const pose = Object.fromEntries(Object.keys(current.pose)
       .map(key => [key, previous[key] + (current.pose[key] - previous[key]) * eased]));
-    paintArticulation(sideCanvas, pose, eased > .6 ? current.marker : undefined, profile, current.flow, flowProgress);
+    const marker = eased > .6 ? current.marker : undefined;
+    const activeParts = current.part >= 0 ? activeAnatomyParts(current.pose, current.marker, current.flow) : new Set();
+    paintArticulation(sideCanvas, pose, marker, profile, current.flow, flowProgress, activeParts);
     paintFrontArticulation(frontCanvas, pose, frontModel, current.flow, flowProgress);
+    if (wordSelected) syncWordProgress();
   }
 
   function render(progress) {
@@ -448,10 +544,21 @@ function createArticulation(panel, onSeek, beforeWordPlayback) {
     wordPaused = false;
     draw();
     syncWordButton();
+    if (wordLoopEnabled && wordSelected && wordClip) {
+      const targetSyllable = activeSyllable;
+      wordLoopTimer = setTimeout(() => {
+        wordLoopTimer = 0;
+        if (wordLoopEnabled && wordSelected && activeSyllable === targetSyllable && wordClip) {
+          wordPosition = 0;
+          playWord();
+        }
+      }, 260);
+    }
   }
 
   async function playWord() {
     if (!wordClip) return;
+    clearWordLoopTimer();
     if (wordPlayback) {
       pauseWordPlayback();
       return;
@@ -509,6 +616,35 @@ function createArticulation(panel, onSeek, beforeWordPlayback) {
     syncWordButton();
   }
 
+  function selectAndPlayWord(syllable) {
+    if (syllable < 0 || syllable >= tracks.length) return;
+    selectWord(syllable);
+    if (wordClip) playWord();
+    else beforeWordPlayback();
+  }
+
+  function replayCurrentWord() {
+    if (!wordSelected) return false;
+    if (!wordClip) return false;
+    stopWordPlayback();
+    wordPaused = false;
+    wordPosition = 0;
+    playWord();
+    return true;
+  }
+
+  function setScoreBadges(rows) {
+    for (const [index, button] of syllableButtons.entries()) {
+      const row = rows?.[index];
+      const score = row?.wordScore;
+      let state = "none";
+      if (Number.isFinite(score)) {
+        state = score >= 80 ? "pass" : score < 60 ? "attention" : "mid";
+      }
+      button.dataset.scoreState = state;
+    }
+  }
+
   function layoutSentence() {
     const aligned = referenceClip && wordRanges.some(hasWordRange);
     let position = 0;
@@ -561,11 +697,7 @@ function createArticulation(panel, onSeek, beforeWordPlayback) {
     layoutSentence();
     syllableButtons = tracks.map(({character, pinyin}, syllable) => {
       const label = "第 " + (syllable + 1) + " 字 " + character + (pinyin ? " " + toneMarks(pinyin) : "（未注音）");
-      const item = createButton(label, () => {
-        selectWord(syllable);
-        if (wordClip) playWord();
-        else beforeWordPlayback();
-      });
+      const item = createButton(label, () => selectAndPlayWord(syllable));
       const reading = document.createElement("small");
       reading.textContent = toneMarks(pinyin) || "—";
       item.append(character, reading);
@@ -581,10 +713,29 @@ function createArticulation(panel, onSeek, beforeWordPlayback) {
     syncWordButton();
     draw();
   }
+
   wordPlay.addEventListener("click", playWord);
+  if (wordLoopBtn) {
+    wordLoopBtn.addEventListener("click", () => {
+      wordLoopEnabled = !wordLoopEnabled;
+      if (!wordLoopEnabled) clearWordLoopTimer();
+      syncWordButton();
+    });
+  }
   wordAudio.addEventListener("ended", finishWordPlayback);
   profile.addEventListener("load", draw);
   frontModel.addEventListener("load", draw);
   setSyllables([]);
-  return {setSyllables, render, setSentenceAudio, pauseWordPlayback, showSentence};
+  return {
+    setSyllables,
+    render,
+    setSentenceAudio,
+    pauseWordPlayback,
+    showSentence,
+    selectAndPlayWord,
+    replayCurrentWord,
+    setScoreBadges,
+    getActiveSyllable: () => activeSyllable,
+    isWordSelected: () => wordSelected
+  };
 }
