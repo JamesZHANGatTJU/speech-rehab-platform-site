@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark">
   <title>听觉评估与测听平台 · 面向聋人语音康复</title>
-  <script defer src="./audiometry-icons.js?v=20261202"></script>
-  <script defer src="./audiometry-audio.js?v=20261202"></script>
-  <script defer src="./audiometry.js?v=20261202"></script>
+  <script defer src="./audiometry-icons.js?v=20261202-2"></script>
+  <script defer src="./audiometry-audio.js?v=20261202-2"></script>
+  <script defer src="./audiometry.js?v=20261202-2"></script>
   <style>
     :root {
       color-scheme: dark;
@@ -495,6 +495,29 @@
       gap: 8px;
     }
     .prompt-banner strong { color: var(--amber); }
+    .prompt-scenario {
+      font-size: 11.5px;
+      padding: 2px 9px;
+      border-radius: 999px;
+      border: 1px solid rgb(197 170 255 / .4);
+      background: rgb(62 44 108 / .4);
+      color: var(--violet);
+    }
+    .dual-clips {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      width: 100%;
+    }
+    .dual-clip-pill {
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--line-soft);
+      background: #0a1428;
+      font-size: 12.5px;
+      color: var(--text);
+    }
+    .dual-clip-pill small { color: var(--cyan); margin-right: 6px; font-weight: 600; }
     .choice-grid {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -699,6 +722,10 @@
     .ling-cell.is-miss { border-color: rgb(255 142 164 / .6); background: rgb(74 28 42 / .5); color: var(--attention); }
 
     .bar-metrics { display: grid; gap: 7px; }
+    .bar-metrics.is-compact-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 7px 14px;
+    }
     .bar-row { display: grid; gap: 3px; font-size: 12px; }
     .bar-row-top { display: flex; justify-content: space-between; color: var(--muted); font-variant-numeric: tabular-nums; }
     .bar-track { height: 7px; border-radius: 999px; background: rgb(158 181 212 / .14); overflow: hidden; }
@@ -824,6 +851,8 @@
       .noise-env-grid { grid-template-columns: minmax(0, 1fr); }
       .puretone-freq-strip { grid-template-columns: repeat(3, minmax(0, 1fr)); }
       .choice-grid { grid-template-columns: minmax(0, 1fr); }
+      .dual-clips { grid-template-columns: minmax(0, 1fr); }
+      .bar-metrics.is-compact-grid { grid-template-columns: minmax(0, 1fr); }
       .ling-matrix { grid-template-columns: repeat(4, minmax(0, 1fr)); }
     }
   </style>
@@ -876,7 +905,7 @@
       <button type="button" class="module-card" role="tab" data-module="m4" aria-selected="false">
         <span class="module-card-top"><span class="module-tag">模块 4</span><span class="module-stat" data-stat="m4">未开始</span></span>
         <span class="module-title">副语言与语用测听</span>
-        <span class="module-desc">高兴/悲伤/愤怒、焦点重音与言外之意讽刺识别</span>
+        <span class="module-desc">情绪、焦点重音、言外之意、句调断句、听声辨人与发声态</span>
       </button>
     </section>
 

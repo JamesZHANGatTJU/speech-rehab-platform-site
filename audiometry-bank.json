@@ -8,6 +8,22 @@
     "male_std": {
       "label": "沉稳男声",
       "gender": "male"
+    },
+    "female_alt": {
+      "label": "清亮女声",
+      "gender": "female"
+    },
+    "male_alt": {
+      "label": "青年男声",
+      "gender": "male"
+    },
+    "child_std": {
+      "label": "童声",
+      "gender": "child"
+    },
+    "elder_std": {
+      "label": "老年声",
+      "gender": "elder"
     }
   },
   "noiseTracks": [
@@ -131,7 +147,7 @@
           "groupId": "tone_ma",
           "contrast": "mā / má / mǎ / mà 声调四声对比",
           "items": [
-            {"id": "tone_ma1", "text": "妈", "pinyin": "mā", "tone": 1, "icon": "item-mama", "speaker": "female_std", "ttsText": "妈妈", "audioFile": "tone_ma1.wav"},
+            {"id": "tone_ma1", "text": "妈", "pinyin": "mā", "tone": 1, "icon": "item-mama", "speaker": "female_std", "ttsText": "妈", "audioFile": "tone_ma1.wav"},
             {"id": "tone_ma2", "text": "麻", "pinyin": "má", "tone": 2, "icon": "item-rope", "speaker": "female_std", "ttsText": "麻", "audioFile": "tone_ma2.wav"},
             {"id": "tone_ma3", "text": "马", "pinyin": "mǎ", "tone": 3, "icon": "item-horse", "speaker": "female_std", "ttsText": "马", "audioFile": "tone_ma3.wav"},
             {"id": "tone_ma4", "text": "骂", "pinyin": "mà", "tone": 4, "icon": "item-scold", "speaker": "female_std", "ttsText": "骂", "audioFile": "tone_ma4.wav"}
@@ -152,7 +168,7 @@
           "contrast": "shū / shú / shǔ / shù 声调四声对比",
           "items": [
             {"id": "tone_shu1", "text": "书", "pinyin": "shū", "tone": 1, "icon": "item-book", "speaker": "male_std", "ttsText": "书", "audioFile": "tone_shu1.wav"},
-            {"id": "tone_shu2", "text": "熟", "pinyin": "shú", "tone": 2, "icon": "item-ripe", "speaker": "male_std", "ttsText": "熟", "audioFile": "tone_shu2.wav"},
+            {"id": "tone_shu2", "text": "熟", "pinyin": "shú", "tone": 2, "icon": "item-ripe", "speaker": "male_std", "ttsText": "赎", "audioFile": "tone_shu2.wav"},
             {"id": "tone_shu3", "text": "鼠", "pinyin": "shǔ", "tone": 3, "icon": "ling-i", "speaker": "male_std", "ttsText": "鼠", "audioFile": "tone_shu3.wav"},
             {"id": "tone_shu4", "text": "树", "pinyin": "shù", "tone": 4, "icon": "item-tree", "speaker": "male_std", "ttsText": "树", "audioFile": "tone_shu4.wav"}
           ]
@@ -194,7 +210,7 @@
           "contrast": "前鼻音与后鼻音辨别（-n/-ng）",
           "items": [
             {"id": "char_jin", "text": "金", "pinyin": "jīn", "icon": "item-gold", "speaker": "male_std", "ttsText": "金", "audioFile": "char_jin.wav"},
-            {"id": "char_jing", "text": "鲸", "pinyin": "jīng", "icon": "item-whale", "speaker": "male_std", "ttsText": "鲸", "audioFile": "char_jing.wav"},
+            {"id": "char_jing", "text": "鲸", "pinyin": "jīng", "icon": "item-whale", "speaker": "male_std", "ttsText": "京", "audioFile": "char_jing.wav"},
             {"id": "char_pen", "text": "盆", "pinyin": "pén", "icon": "item-basin", "speaker": "male_std", "ttsText": "盆", "audioFile": "char_pen.wav"},
             {"id": "char_peng", "text": "棚", "pinyin": "péng", "icon": "item-shed", "speaker": "male_std", "ttsText": "棚", "audioFile": "char_peng.wav"}
           ]
@@ -301,7 +317,9 @@
             {"value": "happy", "label": "高兴", "icon": "emo-happy"},
             {"value": "sad", "label": "悲伤", "icon": "emo-sad"},
             {"value": "angry", "label": "愤怒", "icon": "emo-angry"},
-            {"value": "calm", "label": "平静", "icon": "emo-calm"}
+            {"value": "calm", "label": "平静", "icon": "emo-calm"},
+            {"value": "surprise", "label": "惊讶", "icon": "emo-surprise"},
+            {"value": "fear", "label": "害怕", "icon": "emo-fear"}
           ]
         },
         {
@@ -318,7 +336,9 @@
             {"value": "happy", "label": "高兴", "icon": "emo-happy"},
             {"value": "sad", "label": "悲伤", "icon": "emo-sad"},
             {"value": "angry", "label": "愤怒", "icon": "emo-angry"},
-            {"value": "calm", "label": "平静", "icon": "emo-calm"}
+            {"value": "calm", "label": "平静", "icon": "emo-calm"},
+            {"value": "surprise", "label": "惊讶", "icon": "emo-surprise"},
+            {"value": "fear", "label": "害怕", "icon": "emo-fear"}
           ]
         },
         {
@@ -335,7 +355,9 @@
             {"value": "happy", "label": "高兴", "icon": "emo-happy"},
             {"value": "sad", "label": "悲伤", "icon": "emo-sad"},
             {"value": "angry", "label": "愤怒", "icon": "emo-angry"},
-            {"value": "calm", "label": "平静", "icon": "emo-calm"}
+            {"value": "calm", "label": "平静", "icon": "emo-calm"},
+            {"value": "surprise", "label": "惊讶", "icon": "emo-surprise"},
+            {"value": "fear", "label": "害怕", "icon": "emo-fear"}
           ]
         },
         {
@@ -352,7 +374,47 @@
             {"value": "happy", "label": "高兴", "icon": "emo-happy"},
             {"value": "sad", "label": "悲伤", "icon": "emo-sad"},
             {"value": "angry", "label": "愤怒", "icon": "emo-angry"},
-            {"value": "calm", "label": "平静", "icon": "emo-calm"}
+            {"value": "calm", "label": "平静", "icon": "emo-calm"},
+            {"value": "surprise", "label": "惊讶", "icon": "emo-surprise"},
+            {"value": "fear", "label": "害怕", "icon": "emo-fear"}
+          ]
+        },
+        {
+          "id": "emo_surprise_1",
+          "text": "天哪，你怎么这么快就到了！",
+          "ttsText": "天哪！你怎么这么快就到了呀？",
+          "stylePreset": "surprise",
+          "instruct": "用意外、吃惊、音高突然拔高的惊讶语气说",
+          "speaker": "female_std",
+          "target": "surprise",
+          "audioFile": "emo_surprise_1.wav",
+          "acousticCue": "惊讶语气常见句首音高骤升、基频范围显著拉宽且伴随快速上扬收尾。",
+          "options": [
+            {"value": "happy", "label": "高兴", "icon": "emo-happy"},
+            {"value": "sad", "label": "悲伤", "icon": "emo-sad"},
+            {"value": "angry", "label": "愤怒", "icon": "emo-angry"},
+            {"value": "calm", "label": "平静", "icon": "emo-calm"},
+            {"value": "surprise", "label": "惊讶", "icon": "emo-surprise"},
+            {"value": "fear", "label": "害怕", "icon": "emo-fear"}
+          ]
+        },
+        {
+          "id": "emo_fear_1",
+          "text": "外面突然漆黑一片，好像有什么声音。",
+          "ttsText": "嘘……外面突然漆黑一片，好像有什么声音……",
+          "stylePreset": "fear",
+          "instruct": "用紧张、发抖、声音略带颤音的害怕语气说",
+          "speaker": "female_std",
+          "target": "fear",
+          "audioFile": "emo_fear_1.wav",
+          "acousticCue": "害怕语气常伴有基频轻度震颤（声带微颤）、语速紧促或短停顿。",
+          "options": [
+            {"value": "happy", "label": "高兴", "icon": "emo-happy"},
+            {"value": "sad", "label": "悲伤", "icon": "emo-sad"},
+            {"value": "angry", "label": "愤怒", "icon": "emo-angry"},
+            {"value": "calm", "label": "平静", "icon": "emo-calm"},
+            {"value": "surprise", "label": "惊讶", "icon": "emo-surprise"},
+            {"value": "fear", "label": "害怕", "icon": "emo-fear"}
           ]
         }
       ],
@@ -370,7 +432,7 @@
           "options": [
             {"value": "who", "label": "强调“谁去”（我和妹妹）", "icon": "focus-who"},
             {"value": "when", "label": "强调“何时去”（明天早上）", "icon": "focus-when"},
-            {"value": "how", "label": "强调“怎么去”（坐火车）", "icon": "item-bus"},
+            {"value": "how", "label": "强调“怎么去”（坐火车）", "icon": "focus-how"},
             {"value": "where", "label": "强调“去哪里”（北京）", "icon": "focus-where"}
           ]
         },
@@ -387,7 +449,24 @@
           "options": [
             {"value": "who", "label": "强调“谁去”（我和妹妹）", "icon": "focus-who"},
             {"value": "when", "label": "强调“何时去”（明天早上）", "icon": "focus-when"},
-            {"value": "how", "label": "强调“怎么去”（坐火车）", "icon": "item-bus"},
+            {"value": "how", "label": "强调“怎么去”（坐火车）", "icon": "focus-how"},
+            {"value": "where", "label": "强调“去哪里”（北京）", "icon": "focus-where"}
+          ]
+        },
+        {
+          "id": "focus_how",
+          "text": "明天早上我和妹妹坐火车去北京。",
+          "ttsText": "明天早上我和妹妹，坐火车，去北京。",
+          "stylePreset": "focus_mid",
+          "instruct": "重读强调交通方式「坐火车」",
+          "speaker": "female_std",
+          "target": "how",
+          "audioFile": "focus_how.wav",
+          "acousticCue": "焦点落在“坐火车”时，句中出现短停顿并将峰值能量与音高集中在交通方式上。",
+          "options": [
+            {"value": "who", "label": "强调“谁去”（我和妹妹）", "icon": "focus-who"},
+            {"value": "when", "label": "强调“何时去”（明天早上）", "icon": "focus-when"},
+            {"value": "how", "label": "强调“怎么去”（坐火车）", "icon": "focus-how"},
             {"value": "where", "label": "强调“去哪里”（北京）", "icon": "focus-where"}
           ]
         },
@@ -404,7 +483,7 @@
           "options": [
             {"value": "who", "label": "强调“谁去”（我和妹妹）", "icon": "focus-who"},
             {"value": "when", "label": "强调“何时去”（明天早上）", "icon": "focus-when"},
-            {"value": "how", "label": "强调“怎么去”（坐火车）", "icon": "item-bus"},
+            {"value": "how", "label": "强调“怎么去”（坐火车）", "icon": "focus-how"},
             {"value": "where", "label": "强调“去哪里”（北京）", "icon": "focus-where"}
           ]
         }
@@ -412,6 +491,7 @@
       "pragmatics": [
         {
           "id": "prag_sarcasm_1",
+          "scenario": "讽刺反语 · 约会迟到了半小时",
           "text": "你可真是太准时了。",
           "ttsText": "哼，你可真是——太准时了。",
           "stylePreset": "sarcasm",
@@ -427,6 +507,7 @@
         },
         {
           "id": "prag_sincere_1",
+          "scenario": "讽刺反语 · 踩点按时抵达",
           "text": "你可真是太准时了。",
           "ttsText": "哇，你可真是太准时了！",
           "stylePreset": "sincere",
@@ -442,6 +523,7 @@
         },
         {
           "id": "prag_sarcasm_2",
+          "scenario": "讽刺反语 · 方案出了纰漏",
           "text": "这主意可真是绝了。",
           "ttsText": "呵……这主意，可真是——绝了。",
           "stylePreset": "sarcasm",
@@ -457,6 +539,7 @@
         },
         {
           "id": "prag_sincere_2",
+          "scenario": "真诚赞扬 · 家人夸奖整洁",
           "text": "房间收拾得真干净呀。",
           "ttsText": "房间收拾得真干净呀！",
           "stylePreset": "sincere",
@@ -468,6 +551,472 @@
           "options": [
             {"value": "sincere", "label": "真诚夸赞", "icon": "intent-sincere"},
             {"value": "sarcasm", "label": "讽刺反语", "icon": "intent-sarcasm"}
+          ]
+        },
+        {
+          "id": "prag_eager_1",
+          "scenario": "答应 vs 敷衍 · 朋友邀请周末出游",
+          "text": "行，下次有空一定去。",
+          "ttsText": "好呀！没问题，下次有空我一定去！",
+          "stylePreset": "eager",
+          "instruct": "用热情、积极、语调明亮干脆的爽快答应语气说",
+          "speaker": "female_std",
+          "target": "eager",
+          "audioFile": "prag_eager_1.wav",
+          "acousticCue": "爽快答应语速干脆、重音集中在“一定”，句尾音高饱满不犹豫。",
+          "options": [
+            {"value": "eager", "label": "爽快答应（真想去）", "icon": "intent-eager"},
+            {"value": "evasive", "label": "委婉敷衍（推辞）", "icon": "intent-evasive"}
+          ]
+        },
+        {
+          "id": "prag_evasive_1",
+          "scenario": "答应 vs 敷衍 · 客套回应邀请",
+          "text": "行，下次有空一定去。",
+          "ttsText": "呃……行吧，等以后有空再说吧。",
+          "stylePreset": "evasive",
+          "instruct": "用平淡、含糊、拖沓且语调下沉的委婉敷衍语气说",
+          "speaker": "female_std",
+          "target": "evasive",
+          "audioFile": "prag_evasive_1.wav",
+          "acousticCue": "委婉敷衍常伴随句首犹豫停顿、音域收窄及句尾轻降淡出。",
+          "options": [
+            {"value": "eager", "label": "爽快答应（真想去）", "icon": "intent-eager"},
+            {"value": "evasive", "label": "委婉敷衍（推辞）", "icon": "intent-evasive"}
+          ]
+        },
+        {
+          "id": "prag_ask_1",
+          "scenario": "求证 vs 责备 · 核对文件是否完成",
+          "text": "你真的已经检查完了吗？",
+          "ttsText": "你真的已经检查完了吗？",
+          "stylePreset": "question",
+          "instruct": "用平和、好奇求证的一般疑问语气说",
+          "speaker": "male_std",
+          "target": "ask",
+          "audioFile": "prag_ask_1.wav",
+          "acousticCue": "真心求证语气舒缓均衡，主要在句末助词“吗”处平滑抬升。",
+          "options": [
+            {"value": "ask", "label": "真心求证（确认情况）", "icon": "intent-ask"},
+            {"value": "reproach", "label": "反问责备（怀疑敷衍）", "icon": "intent-reproach"}
+          ]
+        },
+        {
+          "id": "prag_reproach_1",
+          "scenario": "求证 vs 责备 · 发现明显遗漏后追问",
+          "text": "你真的已经检查完了吗？",
+          "ttsText": "你真的！已经检查完了吗？！",
+          "stylePreset": "reproach",
+          "instruct": "用质疑、生硬、加重“真的”的责备反问语气说",
+          "speaker": "male_std",
+          "target": "reproach",
+          "audioFile": "prag_reproach_1.wav",
+          "acousticCue": "反问责备在“真的”处能量急剧拔高并停顿施压，整体硬度高。",
+          "options": [
+            {"value": "ask", "label": "真心求证（确认情况）", "icon": "intent-ask"},
+            {"value": "reproach", "label": "反问责备（怀疑敷衍）", "icon": "intent-reproach"}
+          ]
+        },
+        {
+          "id": "prag_tease_1",
+          "scenario": "调侃 vs 抱怨 · 看到朋友桌面摆满零食和摆件",
+          "text": "你这桌子上可真是啥都有。",
+          "ttsText": "哈哈，你这桌子上可真是啥都有啊！",
+          "stylePreset": "tease",
+          "instruct": "用轻松、带笑意、善意打趣的语气说",
+          "speaker": "female_std",
+          "target": "tease",
+          "audioFile": "prag_tease_1.wav",
+          "acousticCue": "善意调侃音高整体偏亮、节奏轻快带弹性，带有笑意基调。",
+          "options": [
+            {"value": "tease", "label": "善意调侃（打趣玩笑）", "icon": "intent-tease"},
+            {"value": "complain", "label": "认真抱怨（嫌弃太乱）", "icon": "intent-complain"}
+          ]
+        },
+        {
+          "id": "prag_complain_1",
+          "scenario": "调侃 vs 抱怨 · 找不到工作空间时嘟囔",
+          "text": "你这桌子上可真是啥都有。",
+          "ttsText": "唉，你这桌子上，可真是啥都有……",
+          "stylePreset": "complain",
+          "instruct": "用叹气、郁闷、嫌弃杂乱的抱怨语气说",
+          "speaker": "female_std",
+          "target": "complain",
+          "audioFile": "prag_complain_1.wav",
+          "acousticCue": "认真抱怨常见句首叹气、中段停顿与句末能量及音高沉降。",
+          "options": [
+            {"value": "tease", "label": "善意调侃（打趣玩笑）", "icon": "intent-tease"},
+            {"value": "complain", "label": "认真抱怨（嫌弃太乱）", "icon": "intent-complain"}
+          ]
+        },
+        {
+          "id": "prag_certain_1",
+          "scenario": "笃定 vs 犹豫 · 询问明天出行天气",
+          "text": "明天肯定不会下雨。",
+          "ttsText": "放心！明天肯定不会下雨。",
+          "stylePreset": "certain",
+          "instruct": "用坚定、干脆、语气笃定的判断口吻说",
+          "speaker": "male_std",
+          "target": "certain",
+          "audioFile": "prag_certain_1.wav",
+          "acousticCue": "自信笃定语速利落、重音落在“肯定”且句尾稳健下落。",
+          "options": [
+            {"value": "certain", "label": "自信笃定（十分确定）", "icon": "intent-certain"},
+            {"value": "hesitant", "label": "犹豫迟疑（不太拿准）", "icon": "intent-hesitant"}
+          ]
+        },
+        {
+          "id": "prag_hesitant_1",
+          "scenario": "笃定 vs 犹豫 · 心里没底地猜测天气",
+          "text": "明天肯定不会下雨。",
+          "ttsText": "嗯……明天，应该不会下雨吧……",
+          "stylePreset": "hesitant",
+          "instruct": "用含糊、慢速、底气不足的犹豫语气说",
+          "speaker": "male_std",
+          "target": "hesitant",
+          "audioFile": "prag_hesitant_1.wav",
+          "acousticCue": "犹豫不定语速显著放慢（约 0.86x），存在频繁停顿和弱化收尾。",
+          "options": [
+            {"value": "certain", "label": "自信笃定（十分确定）", "icon": "intent-certain"},
+            {"value": "hesitant", "label": "犹豫迟疑（不太拿准）", "icon": "intent-hesitant"}
+          ]
+        },
+        {
+          "id": "prag_comfort_1",
+          "scenario": "安抚 vs 命令 · 对方遇到委屈想倾诉",
+          "text": "你先坐下来把话说清楚。",
+          "ttsText": "别急，你先坐下来，慢慢把话说清楚。",
+          "stylePreset": "comfort",
+          "instruct": "用柔和、放慢、温暖耐心的安抚语气说",
+          "speaker": "female_std",
+          "target": "comfort",
+          "audioFile": "prag_comfort_1.wav",
+          "acousticCue": "温柔安抚高频尖锐能量较柔、语速平缓连贯，重音温和。",
+          "options": [
+            {"value": "comfort", "label": "温柔安抚（耐心倾听）", "icon": "intent-comfort"},
+            {"value": "command", "label": "严厉命令（不耐烦训斥）", "icon": "intent-command"}
+          ]
+        },
+        {
+          "id": "prag_command_1",
+          "scenario": "安抚 vs 命令 · 制止混乱要求立刻交代",
+          "text": "你先坐下来把话说清楚。",
+          "ttsText": "站住！你先坐下来，把话说清楚！",
+          "stylePreset": "command",
+          "instruct": "用严厉、短促有力、不容置疑的命令口吻说",
+          "speaker": "female_std",
+          "target": "command",
+          "audioFile": "prag_command_1.wav",
+          "acousticCue": "严厉命令声调硬朗压缩度高、词首爆破音突出，句尾有力下压。",
+          "options": [
+            {"value": "comfort", "label": "温柔安抚（耐心倾听）", "icon": "intent-comfort"},
+            {"value": "command", "label": "严厉命令（不耐烦训斥）", "icon": "intent-command"}
+          ]
+        }
+      ],
+      "prosody": [
+        {
+          "id": "pros_stmt_1",
+          "scenario": "语调句型辨别 · 同字无“吗”",
+          "text": "他今天去北京",
+          "ttsText": "他今天去北京。",
+          "stylePreset": "calm",
+          "instruct": "用平直下落的普通陈述句语调朗读",
+          "speaker": "female_std",
+          "target": "statement",
+          "audioFile": "pros_stmt_1.wav",
+          "acousticCue": "陈述句在句尾“北京”处音高平缓回落或微降，传达确定事实。",
+          "options": [
+            {"value": "statement", "label": "陈述句（告知事实）", "icon": "pros-statement"},
+            {"value": "question", "label": "疑问句（求证询问）", "icon": "pros-question"}
+          ]
+        },
+        {
+          "id": "pros_ques_1",
+          "scenario": "语调句型辨别 · 同字无“吗”",
+          "text": "他今天去北京",
+          "ttsText": "他今天，去北京？",
+          "stylePreset": "question",
+          "instruct": "不加“吗”字，用句末明显升高的疑问语调读出求证感",
+          "speaker": "female_std",
+          "target": "question",
+          "audioFile": "pros_ques_1.wav",
+          "acousticCue": "无“吗”语调疑问句依靠句末音节基频明显上扬来传递疑问意图。",
+          "options": [
+            {"value": "statement", "label": "陈述句（告知事实）", "icon": "pros-statement"},
+            {"value": "question", "label": "疑问句（求证询问）", "icon": "pros-question"}
+          ]
+        },
+        {
+          "id": "pros_pause_1a",
+          "scenario": "韵律停顿消歧 · 谁发表了评价？",
+          "text": "哥哥说弟弟不对",
+          "ttsText": "哥哥说——弟弟不对。",
+          "stylePreset": "calm",
+          "instruct": "在「哥哥说」后面明显停顿，表达哥哥认为弟弟不对",
+          "speaker": "male_std",
+          "target": "pause_a",
+          "audioFile": "pros_pause_1a.wav",
+          "acousticCue": "停顿切分在“说”之后（哥哥说｜弟弟不对），表明说话人是“哥哥”。",
+          "options": [
+            {"value": "pause_a", "label": "哥哥说｜弟弟不对（哥哥认为弟弟错）", "icon": "pros-pause-a"},
+            {"value": "pause_b", "label": "哥哥｜说弟弟不对（呼唤哥哥去说弟弟）", "icon": "pros-pause-b"}
+          ]
+        },
+        {
+          "id": "pros_pause_1b",
+          "scenario": "韵律停顿消歧 · 谁在招呼哥哥？",
+          "text": "哥哥说弟弟不对",
+          "ttsText": "哥哥！说弟弟不对。",
+          "stylePreset": "calm",
+          "instruct": "在「哥哥」后停顿，连读「说弟弟不对」",
+          "speaker": "male_std",
+          "target": "pause_b",
+          "audioFile": "pros_pause_1b.wav",
+          "acousticCue": "停顿切分在“哥哥”之后（哥哥｜说弟弟不对），形成对哥哥的呼语。",
+          "options": [
+            {"value": "pause_a", "label": "哥哥说｜弟弟不对（哥哥认为弟弟错）", "icon": "pros-pause-a"},
+            {"value": "pause_b", "label": "哥哥｜说弟弟不对（呼唤哥哥去说弟弟）", "icon": "pros-pause-b"}
+          ]
+        },
+        {
+          "id": "pros_pause_2a",
+          "scenario": "韵律停顿消歧 · 玩具归属谁？",
+          "text": "小猫和小狗的玩具",
+          "ttsText": "小猫和——小狗的玩具。",
+          "stylePreset": "calm",
+          "instruct": "在「小猫和」后短停，突出小猫本身加小狗的玩具",
+          "speaker": "female_std",
+          "target": "pause_a",
+          "audioFile": "pros_pause_2a.wav",
+          "acousticCue": "停顿在“和”后（小猫和｜小狗的玩具），表示“小猫”与“玩具”并列。",
+          "options": [
+            {"value": "pause_a", "label": "小猫和｜小狗的玩具（小猫 + 玩具）", "icon": "pros-pause-a"},
+            {"value": "pause_b", "label": "小猫｜和小狗的玩具（二者共同的玩具）", "icon": "pros-pause-b"}
+          ]
+        },
+        {
+          "id": "pros_pause_2b",
+          "scenario": "韵律停顿消歧 · 玩具归属谁？",
+          "text": "小猫和小狗的玩具",
+          "ttsText": "小猫，和小狗的玩具。",
+          "stylePreset": "calm",
+          "instruct": "在「小猫」后轻停，「和小狗的玩具」连贯读出",
+          "speaker": "female_std",
+          "target": "pause_b",
+          "audioFile": "pros_pause_2b.wav",
+          "acousticCue": "在“小猫”后略停并使“小狗的”连贯修饰“玩具”，也可结合语流群归属判断。",
+          "options": [
+            {"value": "pause_a", "label": "小猫和｜小狗的玩具（小猫 + 玩具）", "icon": "pros-pause-a"},
+            {"value": "pause_b", "label": "小猫｜和小狗的玩具（二者共同的玩具）", "icon": "pros-pause-b"}
+          ]
+        }
+      ],
+      "talker": [
+        {
+          "id": "talker_female_1",
+          "taskKind": "identity",
+          "scenario": "说话人索引特征 · 同一句话辨别性别与年龄段",
+          "text": "今天下午我们一起去公园散步。",
+          "ttsText": "今天下午我们一起去公园散步。",
+          "stylePreset": "calm",
+          "speaker": "female_std",
+          "target": "female",
+          "audioFile": "talker_female_1.wav",
+          "acousticCue": "成年女性基频常见于 190–250 Hz 区间，共振峰位置高于成年男性。",
+          "options": [
+            {"value": "female", "label": "成年女声", "icon": "talker-female"},
+            {"value": "male", "label": "成年男声", "icon": "talker-male"},
+            {"value": "child", "label": "儿童童声", "icon": "talker-child"},
+            {"value": "elder", "label": "老年声线", "icon": "talker-elder"}
+          ]
+        },
+        {
+          "id": "talker_male_1",
+          "taskKind": "identity",
+          "scenario": "说话人索引特征 · 同一句话辨别性别与年龄段",
+          "text": "今天下午我们一起去公园散步。",
+          "ttsText": "今天下午我们一起去公园散步。",
+          "stylePreset": "calm",
+          "speaker": "male_std",
+          "target": "male",
+          "audioFile": "talker_male_1.wav",
+          "acousticCue": "成年男性声带较厚长，基频集中于 95–145 Hz 低频带，胸腔共鸣厚实。",
+          "options": [
+            {"value": "female", "label": "成年女声", "icon": "talker-female"},
+            {"value": "male", "label": "成年男声", "icon": "talker-male"},
+            {"value": "child", "label": "儿童童声", "icon": "talker-child"},
+            {"value": "elder", "label": "老年声线", "icon": "talker-elder"}
+          ]
+        },
+        {
+          "id": "talker_child_1",
+          "taskKind": "identity",
+          "scenario": "说话人索引特征 · 同一句话辨别性别与年龄段",
+          "text": "今天下午我们一起去公园散步。",
+          "ttsText": "今天下午，我们一起去公园散步呀！",
+          "stylePreset": "child",
+          "speaker": "child_std",
+          "target": "child",
+          "audioFile": "talker_child_1.wav",
+          "acousticCue": "儿童声道短、基频高（通常 > 280 Hz），高频共振峰显著上移且音色清脆。",
+          "options": [
+            {"value": "female", "label": "成年女声", "icon": "talker-female"},
+            {"value": "male", "label": "成年男声", "icon": "talker-male"},
+            {"value": "child", "label": "儿童童声", "icon": "talker-child"},
+            {"value": "elder", "label": "老年声线", "icon": "talker-elder"}
+          ]
+        },
+        {
+          "id": "talker_elder_1",
+          "taskKind": "identity",
+          "scenario": "说话人索引特征 · 同一句话辨别性别与年龄段",
+          "text": "今天下午我们一起去公园散步。",
+          "ttsText": "今天下午，我们一起去公园散步。",
+          "stylePreset": "elder",
+          "speaker": "elder_std",
+          "target": "elder",
+          "audioFile": "talker_elder_1.wav",
+          "acousticCue": "老年声线常见语速偏缓、高频清晰度衰减且音高沉稳略带气息感。",
+          "options": [
+            {"value": "female", "label": "成年女声", "icon": "talker-female"},
+            {"value": "male", "label": "成年男声", "icon": "talker-male"},
+            {"value": "child", "label": "儿童童声", "icon": "talker-child"},
+            {"value": "elder", "label": "老年声线", "icon": "talker-elder"}
+          ]
+        },
+        {
+          "id": "talker_same_f",
+          "taskKind": "same_diff",
+          "scenario": "同人 / 异人辨别 · 连续听两句话判断是否为同一说话人",
+          "text": "请听连续两句语音，判断是否为同一个人说话",
+          "target": "same",
+          "clips": [
+            {"text": "图书馆下午四点半闭馆。", "ttsText": "图书馆下午四点半闭馆。", "speaker": "female_std", "audioFile": "talker_clip_f1a.wav"},
+            {"text": "桌上的苹果又脆又甜。", "ttsText": "桌上的苹果又脆又甜。", "speaker": "female_std", "audioFile": "talker_clip_f1b.wav"}
+          ],
+          "acousticCue": "两句均来自同一标准女声（F0 均值约 220–240 Hz），共鸣音色保持一致。",
+          "options": [
+            {"value": "same", "label": "同一人说话", "icon": "talker-same"},
+            {"value": "diff", "label": "不同人说话", "icon": "talker-diff"}
+          ]
+        },
+        {
+          "id": "talker_same_m",
+          "taskKind": "same_diff",
+          "scenario": "同人 / 异人辨别 · 连续听两句话判断是否为同一说话人",
+          "text": "请听连续两句语音，判断是否为同一个人说话",
+          "target": "same",
+          "clips": [
+            {"text": "请把这封信交给王老师。", "ttsText": "请把这封信交给王老师。", "speaker": "male_std", "audioFile": "talker_clip_m1a.wav"},
+            {"text": "火车站广场今天人不少。", "ttsText": "火车站广场今天人不少。", "speaker": "male_std", "audioFile": "talker_clip_m1b.wav"}
+          ],
+          "acousticCue": "两句均由同一位沉稳男声（F0 约 115–130 Hz）连续朗读，音高带一致。",
+          "options": [
+            {"value": "same", "label": "同一人说话", "icon": "talker-same"},
+            {"value": "diff", "label": "不同人说话", "icon": "talker-diff"}
+          ]
+        },
+        {
+          "id": "talker_diff_fm",
+          "taskKind": "same_diff",
+          "scenario": "同人 / 异人辨别 · 连续听两句话判断是否为同一说话人",
+          "text": "请听连续两句语音，判断是否为同一个人说话",
+          "target": "diff",
+          "clips": [
+            {"text": "图书馆下午四点半闭馆。", "ttsText": "图书馆下午四点半闭馆。", "speaker": "female_std", "audioFile": "talker_clip_f1a.wav"},
+            {"text": "火车站广场今天人不少。", "ttsText": "火车站广场今天人不少。", "speaker": "male_std", "audioFile": "talker_clip_m1b.wav"}
+          ],
+          "acousticCue": "前后两句分别为女声（~230 Hz）与沉稳男声（~120 Hz），基频跨度接近一个八度。",
+          "options": [
+            {"value": "same", "label": "同一人说话", "icon": "talker-same"},
+            {"value": "diff", "label": "不同人说话", "icon": "talker-diff"}
+          ]
+        },
+        {
+          "id": "talker_diff_mm",
+          "taskKind": "same_diff",
+          "scenario": "同人 / 异人辨别 · 同性别不同说话人区分",
+          "text": "请听连续两句语音，判断是否为同一个人说话",
+          "target": "diff",
+          "clips": [
+            {"text": "请把这封信交给王老师。", "ttsText": "请把这封信交给王老师。", "speaker": "male_std", "audioFile": "talker_clip_m1a.wav"},
+            {"text": "记得出门带好随身钥匙。", "ttsText": "记得出门带好随身钥匙。", "speaker": "male_alt", "audioFile": "talker_clip_m2b.wav"}
+          ],
+          "acousticCue": "两位均为男性说话人，但前句低沉（~120 Hz）、后句偏亮（~165 Hz），属于不同人。",
+          "options": [
+            {"value": "same", "label": "同一人说话", "icon": "talker-same"},
+            {"value": "diff", "label": "不同人说话", "icon": "talker-diff"}
+          ]
+        }
+      ],
+      "voicequality": [
+        {
+          "id": "vq_normal_1",
+          "scenario": "发声态辨别 · 听音色与发声方式",
+          "text": "快点过来，我给你看个好东西。",
+          "ttsText": "快点过来，我给你看个好东西。",
+          "stylePreset": "calm",
+          "speaker": "female_std",
+          "target": "normal",
+          "audioFile": "vq_normal_1.wav",
+          "acousticCue": "正常说话声带周期性振动稳定，基频轨迹清晰平滑，音量适中。",
+          "options": [
+            {"value": "normal", "label": "正常说话", "icon": "vq-normal"},
+            {"value": "whisper", "label": "悄悄话（耳语）", "icon": "vq-whisper"},
+            {"value": "shout", "label": "大声喊叫", "icon": "vq-shout"},
+            {"value": "laugh", "label": "带笑意说话", "icon": "vq-laugh"}
+          ]
+        },
+        {
+          "id": "vq_whisper_1",
+          "scenario": "发声态辨别 · 听音色与发声方式",
+          "text": "快点过来，我给你看个好东西。",
+          "ttsText": "嘘，快点过来，我给你看个好东西。",
+          "stylePreset": "whisper",
+          "speaker": "female_std",
+          "target": "whisper",
+          "audioFile": "vq_whisper_1.wav",
+          "acousticCue": "耳语无声带周期性基频振动，能量主要表现为气流清噪声与共振峰调制。",
+          "options": [
+            {"value": "normal", "label": "正常说话", "icon": "vq-normal"},
+            {"value": "whisper", "label": "悄悄话（耳语）", "icon": "vq-whisper"},
+            {"value": "shout", "label": "大声喊叫", "icon": "vq-shout"},
+            {"value": "laugh", "label": "带笑意说话", "icon": "vq-laugh"}
+          ]
+        },
+        {
+          "id": "vq_shout_1",
+          "scenario": "发声态辨别 · 听音色与发声方式",
+          "text": "快点过来，这儿风景太美了！",
+          "ttsText": "喂！快点过来！这儿风景太美了！",
+          "stylePreset": "shout",
+          "speaker": "male_std",
+          "target": "shout",
+          "audioFile": "vq_shout_1.wav",
+          "acousticCue": "喊叫发声声门压增大，基频显著抬升、高频谐波丰富且能量高度集中。",
+          "options": [
+            {"value": "normal", "label": "正常说话", "icon": "vq-normal"},
+            {"value": "whisper", "label": "悄悄话（耳语）", "icon": "vq-whisper"},
+            {"value": "shout", "label": "大声喊叫", "icon": "vq-shout"},
+            {"value": "laugh", "label": "带笑意说话", "icon": "vq-laugh"}
+          ]
+        },
+        {
+          "id": "vq_laugh_1",
+          "scenario": "发声态辨别 · 听音色与发声方式",
+          "text": "哈哈，快点过来看看这个！",
+          "ttsText": "哈哈哈，真有趣，快点过来看看这个！",
+          "stylePreset": "laugh",
+          "speaker": "female_std",
+          "target": "laugh",
+          "audioFile": "vq_laugh_1.wav",
+          "acousticCue": "带笑意说话伴随句首/词间脉冲式哈哈笑声气息、音高轻跃上扬。",
+          "options": [
+            {"value": "normal", "label": "正常说话", "icon": "vq-normal"},
+            {"value": "whisper", "label": "悄悄话（耳语）", "icon": "vq-whisper"},
+            {"value": "shout", "label": "大声喊叫", "icon": "vq-shout"},
+            {"value": "laugh", "label": "带笑意说话", "icon": "vq-laugh"}
           ]
         }
       ]

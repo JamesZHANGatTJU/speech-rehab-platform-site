@@ -70,7 +70,7 @@
     },
     // Module 4
     m4: {
-      sub: "emotion", // emotion | focus | pragmatics
+      sub: "emotion", // emotion | focus | pragmatics | prosody | talker | voicequality
       afc: 4,
       trials: [],
       cursor: 0,
@@ -78,7 +78,14 @@
       finished: false,
       lastAnswer: null
     },
-    m4SubSessions: {emotion: null, focus: null, pragmatics: null}
+    m4SubSessions: {
+      emotion: null,
+      focus: null,
+      pragmatics: null,
+      prosody: null,
+      talker: null,
+      voicequality: null
+    }
   };
 
   function shuffle(arr) {
@@ -91,7 +98,7 @@
   }
 
   function audioUrl(file) {
-    return "audiometry-audio/" + file;
+    return "./audiometry-audio/" + file + "?v=20261202-2";
   }
 
   function buildLing7Trials() {
@@ -216,20 +223,22 @@
   function buildM4Trials() {
     const sub = state.m4.sub;
     const raw = state.bank.modules.paralinguistic[sub] ?? [];
-    const afc = sub === "pragmatics" ? 2 : state.m4.afc;
+    const fixed2Sub = sub === "pragmatics" || sub === "prosody";
     return shuffle(raw).map(item => {
       const targetOpt = item.options.find(opt => opt.value === item.target);
       const others = shuffle(item.options.filter(opt => opt.value !== item.target));
+      const afc = fixed2Sub || item.options.length <= 2 ? 2 : state.m4.afc;
       const options = afc === 2
         ? shuffle([targetOpt, others[0]])
-        : shuffle(item.options);
+        : shuffle([targetOpt, ...others.slice(0, 3)]);
       return {...item, sub, options};
     });
   }
 
   function resetM4(forceRebuild = true) {
     const existing = !forceRebuild ? state.m4SubSessions[state.m4.sub] : null;
-    if (existing && (state.m4.sub === "pragmatics" || existing.afc === state.m4.afc)) {
+    const fixed2 = state.m4.sub === "pragmatics" || state.m4.sub === "prosody";
+    if (existing && (fixed2 || existing.afc === state.m4.afc)) {
       Object.assign(state.m4, existing);
       state.lastPitchPoints = [];
       state.lastCueText = "";
@@ -312,7 +321,16 @@
         }
       } else if (state.activeModule === "m4") {
         const trial = state.m4.trials[state.m4.cursor];
-        if (trial) await audioEngine.playSpeech({url: audioUrl(trial.audioFile)});
+        if (trial) {
+          if (Array.isArray(trial.clips) && trial.clips.length) {
+            await audioEngine.playSequence({
+              urls: trial.clips.map(c => audioUrl(c.audioFile)),
+              gapSec: 0.45
+            });
+          } else if (trial.audioFile) {
+            await audioEngine.playSpeech({url: audioUrl(trial.audioFile)});
+          }
+        }
       }
     } catch (err) {
       console.error("播放测听音频失败", err);
@@ -400,6 +418,10 @@
       ? (state.m3.snrMode === "adaptive" ? state.m3.currentSnr : state.m3.fixedSnr)
       : null;
 
+    const trialAudioList = modKey === "m4"
+      ? (Array.isArray(trial.clips) && trial.clips.length ? trial.clips.map(c => c.audioFile) : [trial.audioFile])
+      : null;
+
     const record = {
       index: mod.cursor,
       trial,
@@ -408,8 +430,9 @@
       correct,
       snrDb: snrUsed,
       audioFile: modKey === "ling7" ? trial.target.audioFile
-        : modKey === "m4" ? trial.audioFile
-        : trial.target.audioFile
+        : modKey === "m4" ? (trialAudioList[0] || null)
+        : trial.target.audioFile,
+      audioFiles: trialAudioList
     };
     mod.results.push(record);
     mod.lastAnswer = record;
@@ -428,7 +451,10 @@
     }
 
     if (modKey === "m4") {
-      state.lastPitchPoints = await audioEngine.extractPitchSummary(audioUrl(trial.audioFile));
+      const urls = trialAudioList.filter(Boolean).map(audioUrl);
+      state.lastPitchPoints = urls.length > 1
+        ? await audioEngine.extractPitchSummary(urls)
+        : await audioEngine.extractPitchSummary(urls[0]);
       if (state.feedbackMode === "practice") {
         state.lastCueText = trial.acousticCue || "";
       }
@@ -477,8 +503,20 @@
     return opt.phoneme ? `${opt.phoneme} · ${opt.cue?.slice(0, 14) || ""}` : "";
   }
 
-  function renderPitchSvg(points) {
+  const M4_SUB_DIMS = [
+    ["emotion", "情绪识别", "情绪色彩判断"],
+    ["focus", "焦点重音", "重音位置判断"],
+    ["pragmatics", "言外之意 · 语用", "语用意图判断"],
+    ["prosody", "句调与断句", "语调/停顿判断"],
+    ["talker", "听声辨人", "说话人声线辨别"],
+    ["voicequality", "发声态识别", "发声方式判断"]
+  ];
+
+  function renderPitchSvg(points, preset = "") {
     const valid = points.filter(v => Number.isFinite(v) && v > 0);
+    if (preset === "whisper" && valid.length < 3) {
+      return `<svg class="cue-pitch-svg" viewBox="0 0 320 66"><line x1="10" y1="33" x2="310" y2="33" stroke="rgba(155,194,255,0.16)" stroke-dasharray="3 3"/><text x="160" y="38" text-anchor="middle" fill="#9eb5d4" font-size="11">耳语属无周期清气声，几乎无基频 F0 周期线</text></svg>`;
+    }
     if (valid.length < 3) {
       return `<svg class="cue-pitch-svg" viewBox="0 0 320 66"><text x="160" y="38" text-anchor="middle" fill="#9eb5d4" font-size="11">语音基频包络已记录（点击上方可重听对比）</text></svg>`;
     }
@@ -766,30 +804,48 @@
 
   function renderModule4Stage() {
     const mod = state.m4;
-    const subNames = {emotion: "情绪识别", focus: "焦点重音", pragmatics: "言外之意 · 讽刺"};
+    const subMeta = Object.fromEntries(M4_SUB_DIMS.map(([k, title, subLabel]) => [k, {title, subLabel}]));
+    const activeMeta = subMeta[mod.sub] || M4_SUB_DIMS[0];
+    const fixed2Sub = mod.sub === "pragmatics" || mod.sub === "prosody";
     let html = `
       <div class="stage-header">
         <div class="subtabs" role="tablist" aria-label="副语言测听子项">
-          ${Object.entries(subNames).map(([k, l]) =>
+          ${M4_SUB_DIMS.map(([k, l]) =>
             `<button type="button" data-m4-sub="${k}" aria-selected="${mod.sub === k}">${l}</button>`
           ).join("")}
         </div>
         <div class="stage-controls">
-          ${mod.sub !== "pragmatics" ? `
+          ${!fixed2Sub ? `
             <div class="seg-group" role="group" aria-label="迫选数量">
               <button type="button" data-m4-afc="2" aria-pressed="${mod.afc === 2}">2AFC</button>
               <button type="button" data-m4-afc="4" aria-pressed="${mod.afc === 4}">4AFC</button>
             </div>
-          ` : `<span class="trial-badge">2AFC 语用对立</span>`}
+          ` : `<span class="trial-badge">2AFC 语用/句调对立</span>`}
         </div>
       </div>
     `;
 
     if (mod.finished) {
-      html += renderFinishedBox("m4", `${subNames[mod.sub]}已完成！`);
+      html += renderFinishedBox("m4", `${activeMeta.title}已完成！`);
     } else {
       const trial = mod.trials[mod.cursor];
       const locked = state.feedbackMode === "practice" && mod.lastAnswer !== null;
+      const isDual = Array.isArray(trial.clips) && trial.clips.length > 0;
+      const promptHtml = isDual ? `
+        <div class="prompt-banner">
+          <span>${trial.scenario ? `<span class="prompt-scenario">${trial.scenario}</span>` : ""}<strong>连续两句语音辨别</strong></span>
+          <div class="dual-clips">
+            ${trial.clips.map((c, idx) =>
+              `<div class="dual-clip-pill"><small>第 ${idx + 1} 句</small>「${c.text}」</div>`
+            ).join("")}
+          </div>
+        </div>
+      ` : `
+        <div class="prompt-banner">
+          <span>${trial.scenario ? `<span class="prompt-scenario">${trial.scenario}</span> ` : ""}原句文本：<strong>「${trial.text}」</strong></span>
+          <span class="choice-sub">请通过语调、音高、停顿与音色特征作答</span>
+        </div>
+      `;
       html += `
         <div class="play-deck">
           <div class="play-deck-left">
@@ -802,10 +858,7 @@
             <span class="trial-badge">第 ${mod.cursor + 1} / ${mod.trials.length} 题</span>
           </div>
         </div>
-        <div class="prompt-banner">
-          <span>原句文本：<strong>「${trial.text}」</strong></span>
-          <span class="choice-sub">请通过语调、重音与节奏判断说话人意图</span>
-        </div>
+        ${promptHtml}
         <div class="choice-grid">
           ${trial.options.map((opt, idx) => {
             let cls = "choice-card";
@@ -818,7 +871,7 @@
               ${audiometryIconSvg(opt.icon, "choice-icon")}
               <span class="choice-body">
                 <span class="choice-label">${opt.label}</span>
-                <span class="choice-sub">${mod.sub === "pragmatics" ? "语用语气判断" : mod.sub === "focus" ? "重音位置判断" : "情绪色彩判断"}</span>
+                <span class="choice-sub">${activeMeta.subLabel || "副语言判断"}</span>
               </span>
             </button>`;
           }).join("")}
@@ -848,7 +901,7 @@
       cueHtml = `
         <div class="cue-card">
           <div><strong>声学线索提示：</strong>${state.lastCueText}</div>
-          ${renderPitchSvg(state.lastPitchPoints)}
+          ${renderPitchSvg(state.lastPitchPoints, ans.trial.stylePreset)}
         </div>
       `;
     }
@@ -1058,29 +1111,26 @@
         </div>`}
       `;
     } else {
-      const m4Dims = [
-        ["emotion", "情绪识别"],
-        ["focus", "焦点重音"],
-        ["pragmatics", "讽刺反语"]
-      ];
-      const showF0Preview = !hideLiveScores && state.lastPitchPoints.length > 0;
+      const m4ShortName = Object.fromEntries(M4_SUB_DIMS.map(([k, title]) => [k, title.replace(" · 语用", "")]));
+      const showF0Preview = !hideLiveScores && (state.lastPitchPoints.length > 0 || state.m4.lastAnswer?.trial?.stylePreset === "whisper");
+      const lastPreset = state.m4.lastAnswer?.trial?.stylePreset || "";
       bodyHtml = `
         <dl class="kpi-grid">
           <div class="kpi-card"><dt>已作答题数</dt><dd>${done} / ${state.m4.trials.length}</dd></div>
           <div class="kpi-card"><dt>识别正确率</dt><dd>${accText}</dd></div>
-          <div class="kpi-card"><dt>当前维度</dt><dd>${state.m4.sub === "emotion" ? "情绪" : state.m4.sub === "focus" ? "重音" : "讽刺"}</dd></div>
+          <div class="kpi-card"><dt>当前维度</dt><dd>${m4ShortName[state.m4.sub] || "副语言"}</dd></div>
         </dl>
         <div class="chart-box">
-          <h3>副语言三维度累计表现</h3>
-          <div class="bar-metrics">
-            ${m4Dims.map(([subKey, label]) => {
+          <h3>副语言与语用六维度累计表现</h3>
+          <div class="bar-metrics is-compact-grid">
+            ${M4_SUB_DIMS.map(([subKey, label]) => {
               const sess = subKey === state.m4.sub ? state.m4 : state.m4SubSessions[subKey];
               const list = sess?.results ?? [];
               const subHidden = state.feedbackMode === "test" && sess && !sess.finished && list.length > 0;
               const pct = list.length && !subHidden ? Math.round((list.filter(r => r.correct).length / list.length) * 100) : 0;
-              const labelRight = subHidden ? `测验中 (${list.length}题)` : list.length ? `${pct}% (${list.filter(r => r.correct).length}/${list.length})` : "待测";
+              const labelRight = subHidden ? `测验中(${list.length})` : list.length ? `${pct}% (${list.filter(r => r.correct).length}/${list.length})` : "待测";
               return `<div class="bar-row">
-                <div class="bar-row-top"><span>${label}${subKey === state.m4.sub ? " · 当前" : ""}</span><span>${labelRight}</span></div>
+                <div class="bar-row-top"><span>${label.replace(" · 语用", "")}${subKey === state.m4.sub ? " · 当前" : ""}</span><span>${labelRight}</span></div>
                 <div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div>
               </div>`;
             }).join("")}
@@ -1089,7 +1139,7 @@
         <div class="chart-box">
           <h3>语调 F0 走势预览</h3>
           ${showF0Preview
-            ? renderPitchSvg(state.lastPitchPoints)
+            ? renderPitchSvg(state.lastPitchPoints, lastPreset)
             : `<svg class="cue-pitch-svg" viewBox="0 0 320 66"><line x1="10" y1="33" x2="310" y2="33" stroke="rgba(155,194,255,0.16)" stroke-dasharray="3 3"/><text x="160" y="38" text-anchor="middle" fill="#9eb5d4" font-size="11">${hideLiveScores ? "测试模式作答中，交卷后可逐题复听查看音高轨迹" : "作答或点击明细「复听」后，将在此展示语调 F0 轮廓"}</text></svg>`}
         </div>
       `;
@@ -1274,18 +1324,32 @@
     for (const btn of reportEl.querySelectorAll("[data-replay-idx]")) {
       btn.addEventListener("click", async () => {
         const rec = results[Number(btn.dataset.replayIdx)];
-        if (!rec?.audioFile) return;
+        if (!rec) return;
+        const files = Array.isArray(rec.audioFiles) && rec.audioFiles.length
+          ? rec.audioFiles.filter(Boolean)
+          : (rec.audioFile ? [rec.audioFile] : []);
+        if (!files.length) return;
         if (state.activeModule === "m4") {
-          state.lastPitchPoints = await audioEngine.extractPitchSummary(audioUrl(rec.audioFile));
+          const urls = files.map(audioUrl);
+          state.lastPitchPoints = urls.length > 1
+            ? await audioEngine.extractPitchSummary(urls)
+            : await audioEngine.extractPitchSummary(urls[0]);
+          if (state.feedbackMode === "practice" || state.m4.finished) {
+            state.lastCueText = rec.trial?.acousticCue || "";
+          }
           renderReport();
         }
         const babbleUrls = (state.bank.noiseTracks ?? []).map(t => audioUrl(t.audioFile));
-        await audioEngine.playSpeech({
-          url: audioUrl(rec.audioFile),
-          noiseType: state.activeModule === "m3" ? state.m3.noiseType : "none",
-          snrDb: rec.snrDb ?? 5,
-          babbleUrls
-        });
+        if (files.length > 1) {
+          await audioEngine.playSequence({urls: files.map(audioUrl), gapSec: 0.45});
+        } else {
+          await audioEngine.playSpeech({
+            url: audioUrl(files[0]),
+            noiseType: state.activeModule === "m3" ? state.m3.noiseType : "none",
+            snrDb: rec.snrDb ?? 5,
+            babbleUrls
+          });
+        }
       });
     }
     reportEl.querySelector("#btn-reset-module")?.addEventListener("click", () => {
@@ -1378,7 +1442,7 @@
     const m4Pct = m4Results.length && !m4AnyHidden
       ? Math.round((m4Results.filter(r => r.correct).length / m4Results.length) * 100) : null;
     const t4Val = m4AnyHidden ? "测试中" : m4Pct !== null ? `${m4Pct}%` : "待测";
-    const t4Sub = `累计已测 ${m4Results.length} 题（情绪/重音/讽刺）`;
+    const t4Sub = `累计已测 ${m4Results.length} 题（情绪/重音/语用/句调/辨人/发声态）`;
     const t4Bar = m4Pct ?? 0;
 
     const tiles = [
@@ -1456,7 +1520,7 @@
 
   async function init() {
     try {
-      const resp = await fetch("audiometry-bank.json");
+      const resp = await fetch("./audiometry-bank.json?v=20261202-2");
       if (!resp.ok) throw new Error("无法加载测听题库清单");
       state.bank = await resp.json();
       buildLing7Trials();

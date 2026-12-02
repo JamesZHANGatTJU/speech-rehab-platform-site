@@ -266,7 +266,60 @@ function createAudiometryAudio() {
     });
   }
 
-  async function extractPitchSummary(url) {
+  async function playSequence({urls = [], gapSec = 0.45, rate = 1.0}) {
+    if (!urls.length) return;
+    if (urls.length === 1) return playSpeech({url: urls[0], rate});
+    stopAll();
+    const audioCtx = await ensureContext();
+    const loaded = await Promise.all(urls.map(loadBuffer));
+    const masterGain = audioCtx.createGain();
+    masterGain.gain.setValueAtTime(0.92, audioCtx.currentTime);
+    masterGain.connect(audioCtx.destination);
+
+    const sources = [];
+    let offset = audioCtx.currentTime + 0.04;
+    for (const entry of loaded) {
+      const src = audioCtx.createBufferSource();
+      src.buffer = entry.buffer;
+      src.playbackRate.setValueAtTime(rate, offset);
+      src.connect(masterGain);
+      src.start(offset);
+      sources.push(src);
+      offset += entry.buffer.duration / rate + gapSec;
+    }
+
+    return new Promise(resolve => {
+      let settled = false;
+      const cleanup = () => {
+        if (settled) return;
+        settled = true;
+        activeStops.delete(abortStop);
+        try {
+          for (const s of sources) s.disconnect();
+          masterGain.disconnect();
+        } catch { /* ignore */ }
+        resolve();
+      };
+      const abortStop = () => {
+        try {
+          const t = audioCtx.currentTime;
+          masterGain.gain.cancelScheduledValues(t);
+          masterGain.gain.setValueAtTime(masterGain.gain.value, t);
+          masterGain.gain.linearRampToValueAtTime(0.0001, t + 0.025);
+          for (const s of sources) {
+            try { s.stop(t + 0.03); } catch { /* ignore */ }
+          }
+        } catch { /* ignore */ }
+        cleanup();
+      };
+      activeStops.add(abortStop);
+      const last = sources[sources.length - 1];
+      if (last) last.onended = cleanup;
+      else cleanup();
+    });
+  }
+
+  async function extractSinglePitch(url) {
     try {
       const {buffer} = await loadBuffer(url);
       const samples = buffer.getChannelData(0);
@@ -305,5 +358,18 @@ function createAudiometryAudio() {
     }
   }
 
-  return {playPureTone, playSpeech, stopAll, loadBuffer, extractPitchSummary};
+  async function extractPitchSummary(urlOrUrls) {
+    if (Array.isArray(urlOrUrls)) {
+      const merged = [];
+      for (let i = 0; i < urlOrUrls.length; i++) {
+        if (i > 0) merged.push(null, null, null);
+        const pts = await extractSinglePitch(urlOrUrls[i]);
+        merged.push(...pts);
+      }
+      return merged;
+    }
+    return extractSinglePitch(urlOrUrls);
+  }
+
+  return {playPureTone, playSpeech, playSequence, stopAll, loadBuffer, extractPitchSummary};
 }
