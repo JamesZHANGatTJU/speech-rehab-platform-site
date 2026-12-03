@@ -14,6 +14,7 @@
     activeModule: "m1",
     feedbackMode: "practice", // practice | test
     themeMode: "standard",    // standard | kids
+    speechRate: 1.0,          // 1.0 | 0.75 (slow clear mode)
     stars: 0,
     isPlaying: false,
     lastPitchPoints: [],
@@ -98,7 +99,7 @@
   }
 
   function audioUrl(file) {
-    return "./audiometry-audio/" + file + "?v=20261202-2";
+    return "./audiometry-audio/" + file + "?v=20261203";
   }
 
   function buildLing7Trials() {
@@ -299,14 +300,14 @@
         } else {
           const trial = state.ling7.trials[state.ling7.cursor];
           if (trial && trial.kind === "sound" && trial.target.audioFile) {
-            await audioEngine.playSpeech({url: audioUrl(trial.target.audioFile)});
+            await audioEngine.playSpeech({url: audioUrl(trial.target.audioFile), rate: state.speechRate});
           } else {
             await new Promise(r => setTimeout(r, 700));
           }
         }
       } else if (state.activeModule === "m2") {
         const trial = state.m2.trials[state.m2.cursor];
-        if (trial) await audioEngine.playSpeech({url: audioUrl(trial.target.audioFile)});
+        if (trial) await audioEngine.playSpeech({url: audioUrl(trial.target.audioFile), rate: state.speechRate});
       } else if (state.activeModule === "m3") {
         const trial = state.m3.trials[state.m3.cursor];
         if (trial) {
@@ -316,7 +317,8 @@
             url: audioUrl(trial.target.audioFile),
             noiseType: state.m3.noiseType,
             snrDb,
-            babbleUrls
+            babbleUrls,
+            rate: state.speechRate
           });
         }
       } else if (state.activeModule === "m4") {
@@ -325,10 +327,11 @@
           if (Array.isArray(trial.clips) && trial.clips.length) {
             await audioEngine.playSequence({
               urls: trial.clips.map(c => audioUrl(c.audioFile)),
-              gapSec: 0.45
+              gapSec: 0.45,
+              rate: state.speechRate
             });
           } else if (trial.audioFile) {
-            await audioEngine.playSpeech({url: audioUrl(trial.audioFile)});
+            await audioEngine.playSpeech({url: audioUrl(trial.audioFile), rate: state.speechRate});
           }
         }
       }
@@ -353,6 +356,15 @@
 
   function waveIndicatorHtml() {
     return `<span class="wave-indicator ${state.isPlaying ? "is-playing" : ""}" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>`;
+  }
+
+  function rateSelectorHtml() {
+    return `
+      <div class="rate-seg" role="group" aria-label="语速切换">
+        <button type="button" data-speech-rate="1" aria-pressed="${state.speechRate >= 0.95}">标准 1.0×</button>
+        <button type="button" data-speech-rate="0.75" aria-pressed="${state.speechRate < 0.95}">慢速清晰 0.75×</button>
+      </div>
+    `;
   }
 
   // --- Module 1 Pure Tone Adaptive Logic ---
@@ -536,9 +548,9 @@
       }
     }
     return `<svg class="cue-pitch-svg" viewBox="0 0 320 66" role="img" aria-label="语调基频变化轮廓">
-      <line x1="10" y1="33" x2="310" y2="33" stroke="rgba(155,194,255,0.16)" stroke-dasharray="3 3"/>
-      <path d="${d.trim()}" fill="none" stroke="#c5aaff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-      <text x="12" y="14" fill="#9eb5d4" font-size="10">F0 语调走势 (${Math.round(minHz)}–${Math.round(maxHz)} Hz)</text>
+      <line x1="10" y1="33" x2="310" y2="33" stroke="rgba(165,204,255,0.22)" stroke-dasharray="3 3"/>
+      <path d="${d.trim()}" fill="none" stroke="#d0baff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="12" y="14" fill="#d4e4f7" font-size="10">F0 语调走势 (${Math.round(minHz)}–${Math.round(maxHz)} Hz)</text>
     </svg>`;
   }
 
@@ -666,6 +678,7 @@
               <button type="button" class="btn-primary-play" id="btn-play-main" data-idle-text="播放测试音">播放测试音</button>
               ${waveIndicatorHtml()}
               <button type="button" class="btn-secondary" id="btn-replay-main">重听 (R)</button>
+              ${rateSelectorHtml()}
             </div>
             <div class="trial-meta">
               <span class="trial-badge">第 ${mod.cursor + 1} / ${mod.trials.length} 题</span>
@@ -767,6 +780,7 @@
             <button type="button" class="btn-primary-play" id="btn-play-main" data-idle-text="播放题目">播放题目</button>
             ${waveIndicatorHtml()}
             <button type="button" class="btn-secondary" id="btn-replay-main">重听 (R)</button>
+            ${rateSelectorHtml()}
             ${state.feedbackMode === "test" && mod.results.length > 0 ? `<button type="button" class="btn-secondary" id="btn-finish-early">提前交卷看报告</button>` : ""}
           </div>
           <div class="trial-meta">
@@ -852,6 +866,7 @@
             <button type="button" class="btn-primary-play" id="btn-play-main" data-idle-text="播放语音">播放语音</button>
             ${waveIndicatorHtml()}
             <button type="button" class="btn-secondary" id="btn-replay-main">重听 (R)</button>
+            ${rateSelectorHtml()}
             ${state.feedbackMode === "test" && mod.results.length > 0 ? `<button type="button" class="btn-secondary" id="btn-finish-early">提前交卷看报告</button>` : ""}
           </div>
           <div class="trial-meta">
@@ -897,10 +912,11 @@
       : (isPass ? `回答正确：${targetText}` : `回答偏差，正确答案应为「${targetText}」`);
 
     let cueHtml = "";
-    if (modKey === "m4" && state.lastCueText) {
+    if (modKey === "m4" && (state.lastCueText || ans.trial.revealScenario)) {
       cueHtml = `
         <div class="cue-card">
-          <div><strong>声学线索提示：</strong>${state.lastCueText}</div>
+          ${ans.trial.revealScenario ? `<div><strong>情景揭晓：</strong>${ans.trial.revealScenario}</div>` : ""}
+          ${state.lastCueText ? `<div><strong>声学线索提示：</strong>${state.lastCueText}</div>` : ""}
           ${renderPitchSvg(state.lastPitchPoints, ans.trial.stylePreset)}
         </div>
       `;
@@ -939,27 +955,149 @@
   }
 
   // --- Right Panel: Reports & Charts ---
+  function dbfsToEstDbHl(dbFs) {
+    return Math.max(5, Math.min(90, Math.round((dbFs + 60) * 1.35 + 10)));
+  }
+
+  function classifyLossLevel(estDb) {
+    if (estDb <= 25) return {label: "参考正常", badge: "正常 (≤25 dB)"};
+    if (estDb <= 40) return {label: "轻度损失", badge: "轻度 (26–40 dB)"};
+    if (estDb <= 55) return {label: "中度损失", badge: "中度 (41–55 dB)"};
+    if (estDb <= 70) return {label: "中重度损失", badge: "中重度 (56–70 dB)"};
+    return {label: "重度以上", badge: "重度 (≥71 dB)"};
+  }
+
+  function computeEarSummary(map) {
+    const ptaFreqs = [500, 1000, 2000, 4000].filter(f => map[f] !== undefined);
+    const useFreqs = ptaFreqs.length ? ptaFreqs : Object.keys(map).map(Number);
+    if (!useFreqs.length) return null;
+    const avgDbfs = useFreqs.reduce((s, f) => s + map[f], 0) / useFreqs.length;
+    const estDb = dbfsToEstDbHl(avgDbfs);
+    return {
+      count: Object.keys(map).length,
+      ptaFreqs: useFreqs,
+      estDb,
+      ...classifyLossLevel(estDb)
+    };
+  }
+
+  function analyzePureToneClinical() {
+    const th = state.pureTone.thresholds;
+    const left = computeEarSummary(th.left);
+    const right = computeEarSummary(th.right);
+    const both = computeEarSummary(th.both);
+
+    const bands = {low: [], mid: [], high: []};
+    const allMaps = [th.left, th.right, th.both];
+    for (const m of allMaps) {
+      for (const f of [250, 500]) if (m[f] !== undefined) bands.low.push(dbfsToEstDbHl(m[f]));
+      for (const f of [1000, 2000]) if (m[f] !== undefined) bands.mid.push(dbfsToEstDbHl(m[f]));
+      for (const f of [4000, 8000]) if (m[f] !== undefined) bands.high.push(dbfsToEstDbHl(m[f]));
+    }
+    const maxMean = arr => arr.length ? Math.round(Math.max(...arr) * 0.6 + (arr.reduce((a, b) => a + b, 0) / arr.length) * 0.4) : null;
+    const lowLoss = maxMean(bands.low);
+    const midLoss = maxMean(bands.mid);
+    const highLoss = maxMean(bands.high);
+    const anyTested = left || right || both;
+
+    if (!anyTested) {
+      return {left, right, both, tested: false, bandSummary: "尚未完成纯音频点测听", missedSounds: [], recommendations: []};
+    }
+
+    const impairedBands = [];
+    const missedSounds = [];
+    const recs = [];
+    const addRec = (mod, sub, title, reason) => {
+      if (!recs.some(r => r.mod === mod && r.sub === sub)) recs.push({mod, sub, title, reason});
+    };
+
+    if (highLoss !== null && highLoss > 28) {
+      impairedBands.push(`高频段 4k–8k Hz（约 ${highLoss} dB）`);
+      missedSounds.push("微风吹过树叶的沙沙声、小鸟清脆鸣叫、门铃提示音、悄悄话气声及 /s/ /sh/ 高频辅音");
+      addRec("m1", "ling7", "林氏七音高频筛查", "重点巩固 /s/、/sh/、/i/ 等高频音素察觉");
+      addRec("m2", "chars", "模块 2 · 单字辨别", "强化平翘舌与送气清辅音精细区分");
+      addRec("m4", "voicequality", "模块 4 · 发声态识别", "针对耳语清气声与高频细节辨别");
+    }
+    if (midLoss !== null && midLoss > 28) {
+      impairedBands.push(`中频言语核心区 1k–2k Hz（约 ${midLoss} dB）`);
+      missedSounds.push("水龙头水流哗啦声、日常对话声响核心能量、普通话元音与双字词细节");
+      addRec("m2", "words", "模块 2 · 词语辨别", "先用 0.75× 慢速清晰档重建日常核心词清晰度");
+      addRec("m3", "words", "模块 3 · 噪声环境言语", "提升核心言语区在背景噪声中的抗干扰能力");
+      addRec("m4", "focus", "模块 4 · 焦点重音与句调", "巩固日常交谈中句子重音与语义停顿把握");
+    }
+    if (lowLoss !== null && lowLoss > 28) {
+      impairedBands.push(`低频段 250–500 Hz（约 ${lowLoss} dB）`);
+      missedSounds.push("远处的风声或雷声、冰箱/车辆发动机嗡鸣、鼻音 /m/ /n/ 与声调基频起伏");
+      addRec("m2", "tones", "模块 2 · 声调辨别", "针对普通话一至四声基频升降轮廓训练");
+      addRec("m1", "ling7", "林氏七音低频筛查", "巩固 /m/、/n/、/u/ 等低频能量察觉");
+      addRec("m4", "prosody", "模块 4 · 句调与断句", "强化句末升降调与韵律切分判断");
+    }
+    if (left && right && Math.abs(left.estDb - right.estDb) >= 12) {
+      const worseEar = left.estDb > right.estDb ? "左耳" : "右耳";
+      impairedBands.push(`双耳非对称（${worseEar}弱约 ${Math.abs(left.estDb - right.estDb)} dB）`);
+      addRec("m3", "sentences", "模块 3 · 多说话人干扰", "训练双耳听觉融合与鸡尾酒会抗竞争分离能力");
+    }
+
+    if (!impairedBands.length) {
+      return {
+        left, right, both, tested: true, lowLoss, midLoss, highLoss,
+        bandSummary: "各频段相对阈值均处于正常参考区间（≤25 dB）",
+        missedSounds: ["基础声音与微弱环境音察觉良好，可重点跳过基础音素重复测试"],
+        recommendations: [
+          {mod: "m3", sub: "sentences", title: "模块 3 · 复杂噪声言语", reason: "基础阈正常，建议直接强化多人交谈与噪声抗干扰"},
+          {mod: "m4", sub: "pragmatics", title: "模块 4 · 言外之意与副语言", reason: "重点精进讽刺、敷衍、句调断句等高阶语用识别"}
+        ],
+        skipHint: "可仅抽查或暂缓「林氏七音」基础练习，节省训练时间。"
+      };
+    }
+
+    const skipParts = [];
+    if (highLoss === null || highLoss <= 25) skipParts.push("高频发声态/擦音");
+    if (lowLoss === null || lowLoss <= 25) skipParts.push("基础声调");
+    const skipHint = skipParts.length
+      ? `${skipParts.join("、")}频段相对正常，可抽查即过，集中精力在上方优先模块。`
+      : "建议先从上列第一优先级模块开启（可配合 0.75× 慢速清晰档）。";
+
+    return {
+      left, right, both, tested: true, lowLoss, midLoss, highLoss,
+      bandSummary: "主要受损集中于：" + impairedBands.join("；"),
+      missedSounds,
+      recommendations: recs.slice(0, 4),
+      skipHint
+    };
+  }
+
   function renderAudiogramSvg() {
     const freqs = state.bank.modules.pureTone.frequencies;
-    const w = 420, h = 210, left = 42, right = 400, top = 16, bottom = 182;
+    const w = 420, h = 216, left = 44, right = 402, top = 18, bottom = 182;
     const xOf = idx => left + ((right - left) * idx) / (freqs.length - 1);
-    const yOf = db => top + ((bottom - top) * (0 - db)) / 65;
+    // Clinical orientation: 0 dB HL (sensitive) at top, 90 dB HL (severe loss) at bottom.
+    const yOfHl = hl => top + ((bottom - top) * Math.max(0, Math.min(95, hl))) / 95;
     let grid = "";
-    for (const db of [0, -10, -20, -30, -40, -50, -60]) {
-      const y = yOf(db);
-      grid += `<line x1="${left}" y1="${y}" x2="${right}" y2="${y}" stroke="rgba(155,194,255,0.16)"/>
-               <text x="${left - 5}" y="${y + 3}" text-anchor="end" fill="#9eb5d4" font-size="10">${db}</text>`;
+    for (const hl of [0, 20, 40, 60, 80]) {
+      const y = yOfHl(hl);
+      const isLimit = hl === 20;
+      grid += `<line x1="${left}" y1="${y}" x2="${right}" y2="${y}" stroke="${isLimit ? "rgba(134,247,180,0.34)" : "rgba(170,208,255,0.20)"}" ${isLimit ? 'stroke-dasharray="4 3"' : ""}/>
+               <text x="${left - 5}" y="${y + 3}" text-anchor="end" fill="#cfe0f5" font-size="10">${hl}</text>`;
     }
     freqs.forEach((f, i) => {
       const x = xOf(i);
-      grid += `<line x1="${x}" y1="${top}" x2="${x}" y2="${bottom}" stroke="rgba(155,194,255,0.16)"/>
-               <text x="${x}" y="${bottom + 16}" text-anchor="middle" fill="#9eb5d4" font-size="10">${f >= 1000 ? f / 1000 + "k" : f}</text>`;
+      grid += `<line x1="${x}" y1="${top}" x2="${x}" y2="${bottom}" stroke="rgba(170,208,255,0.20)"/>
+               <text x="${x}" y="${bottom + 15}" text-anchor="middle" fill="#cfe0f5" font-size="10">${f >= 1000 ? f / 1000 + "k" : f}</text>`;
     });
 
+    // Speech Banana approximation across 250-8k Hz (20-55 dB HL region)
+    const banana = `M ${xOf(0)},${yOfHl(46)} C ${xOf(1)},${yOfHl(54)} ${xOf(2)},${yOfHl(56)} ${xOf(4)},${yOfHl(48)} L ${xOf(5)},${yOfHl(34)} C ${xOf(4)},${yOfHl(22)} ${xOf(2)},${yOfHl(20)} ${xOf(0)},${yOfHl(26)} Z`;
+    const envLabels = `
+      <text x="${xOf(0) + 6}" y="${yOfHl(78)}" fill="rgba(255,210,141,0.72)" font-size="8.5">雷声/引擎</text>
+      <text x="${xOf(2)}" y="${yOfHl(38)}" text-anchor="middle" fill="rgba(255,223,130,0.85)" font-size="9">言语香蕉区 · 水声/交谈</text>
+      <text x="${xOf(4) + 12}" y="${yOfHl(14)}" text-anchor="middle" fill="rgba(103,242,255,0.78)" font-size="8.5">风声/鸟鸣/擦音 s</text>
+    `;
+
     const series = [
-      ["both", "#59eaff", "circle"],
-      ["left", "#67b7ff", "cross"],
-      ["right", "#ff8ea4", "ring"]
+      ["both", "#67f2ff", "circle"],
+      ["left", "#79c4ff", "cross"],
+      ["right", "#ff98ad", "ring"]
     ];
     let traces = "";
     for (const [ear, color, shape] of series) {
@@ -968,19 +1106,21 @@
       let marks = "";
       freqs.forEach((f, i) => {
         if (map[f] === undefined) return;
-        const x = xOf(i), y = yOf(map[f]);
+        const x = xOf(i), y = yOfHl(dbfsToEstDbHl(map[f]));
         path += (path ? " L" : "M") + `${x},${y}`;
         if (shape === "circle") marks += `<circle cx="${x}" cy="${y}" r="4.5" fill="${color}"/>`;
-        else if (shape === "cross") marks += `<path d="M${x - 4},${y - 4} L${x + 4},${y + 4} M${x + 4},${y - 4} L${x - 4},${y + 4}" stroke="${color}" stroke-width="2"/>`;
-        else marks += `<circle cx="${x}" cy="${y}" r="4.5" fill="none" stroke="${color}" stroke-width="2"/>`;
+        else if (shape === "cross") marks += `<path d="M${x - 4},${y - 4} L${x + 4},${y + 4} M${x + 4},${y - 4} L${x - 4},${y + 4}" stroke="${color}" stroke-width="2.2"/>`;
+        else marks += `<circle cx="${x}" cy="${y}" r="4.5" fill="#081020" stroke="${color}" stroke-width="2.2"/>`;
       });
-      if (path) traces += `<path d="${path}" fill="none" stroke="${color}" stroke-width="2"/>` + marks;
+      if (path) traces += `<path d="${path}" fill="none" stroke="${color}" stroke-width="2.2"/>` + marks;
     }
 
-    return `<svg class="report-svg" viewBox="0 0 ${w} ${h}" role="img" aria-label="相对纯音听力图">
-      <rect x="${left}" y="${top}" width="${right - left}" height="${bottom - top}" rx="4" fill="#070e1d" stroke="#294163"/>
-      ${grid}${traces}
-      <text x="${right}" y="${top + 12}" text-anchor="end" fill="#9eb5d4" font-size="9.5">单位: 相对 dBFS (越靠下表示越灵敏)</text>
+    return `<svg class="report-svg" viewBox="0 0 ${w} ${h}" role="img" aria-label="临床参考纯音听力图">
+      <rect x="${left}" y="${top}" width="${right - left}" height="${bottom - top}" rx="4" fill="#081122" stroke="#3e6496"/>
+      <path d="${banana}" fill="rgba(255,214,120,0.13)" stroke="rgba(255,214,120,0.32)" stroke-dasharray="3 2"/>
+      ${grid}${envLabels}${traces}
+      <text x="${right}" y="${top + 11}" text-anchor="end" fill="#d4e4f7" font-size="9.5">参考估算听损 dB（○右耳 ✕左耳 ●双耳 · 越靠下损失越重）</text>
+      <text x="${right}" y="${bottom + 28}" text-anchor="end" fill="#cfe0f5" font-size="9.5">单位: 频率 Hz · 绿色虚线为参考正常阈值上限 (20 dB)</text>
     </svg>`;
   }
 
@@ -992,8 +1132,8 @@
     let grid = "";
     for (const s of [16, 8, 0, -8]) {
       const y = yOf(s);
-      grid += `<line x1="${left}" y1="${y}" x2="${right}" y2="${y}" stroke="rgba(155,194,255,0.16)"/>
-               <text x="${left - 5}" y="${y + 3}" text-anchor="end" fill="#9eb5d4" font-size="10">${s > 0 ? "+" + s : s}</text>`;
+      grid += `<line x1="${left}" y1="${y}" x2="${right}" y2="${y}" stroke="rgba(170,208,255,0.20)"/>
+               <text x="${left - 5}" y="${y + 3}" text-anchor="end" fill="#cfe0f5" font-size="10">${s > 0 ? "+" + s : s}</text>`;
     }
     let path = "", dots = "";
     const count = Math.max(2, results.length);
@@ -1002,15 +1142,15 @@
       const x = left + ((right - left) * i) / Math.max(1, count - 1);
       const y = yOf(r.snrDb);
       path += (path ? " L" : "M") + `${x},${y}`;
-      const fill = state.feedbackMode === "test" && !state.m3.finished ? "#c5aaff" : (r.correct ? "#7ff0ad" : "#ff8ea4");
-      dots += `<circle cx="${x}" cy="${y}" r="4.5" fill="${fill}" stroke="#070e1d" stroke-width="1.2"/>`;
+      const fill = state.feedbackMode === "test" && !state.m3.finished ? "#d0baff" : (r.correct ? "#86f7b4" : "#ff98ad");
+      dots += `<circle cx="${x}" cy="${y}" r="4.5" fill="${fill}" stroke="#081122" stroke-width="1.2"/>`;
     });
     return `<svg class="report-svg" viewBox="0 0 ${w} ${h}" role="img" aria-label="信噪比变化轨迹">
-      <rect x="${left}" y="${top}" width="${right - left}" height="${bottom - top}" rx="4" fill="#070e1d" stroke="#294163"/>
+      <rect x="${left}" y="${top}" width="${right - left}" height="${bottom - top}" rx="4" fill="#081122" stroke="#3e6496"/>
       ${grid}
-      ${path ? `<path d="${path}" fill="none" stroke="#59eaff" stroke-width="2"/>` : ""}
+      ${path ? `<path d="${path}" fill="none" stroke="#67f2ff" stroke-width="2"/>` : ""}
       ${dots}
-      <text x="${right}" y="${bottom + 18}" text-anchor="end" fill="#9eb5d4" font-size="10">纵轴 SNR (dB) · 横轴 题序</text>
+      <text x="${right}" y="${bottom + 18}" text-anchor="end" fill="#cfe0f5" font-size="10">纵轴 SNR (dB) · 横轴 题序</text>
     </svg>`;
   }
 
@@ -1033,6 +1173,36 @@
     if (active === "m1" && state.m1Sub === "puretone") {
       const doneFreqs = Object.values(state.pureTone.thresholds[state.pureTone.ear]);
       const avg = doneFreqs.length ? Math.round(doneFreqs.reduce((a, b) => a + b, 0) / doneFreqs.length) + " dBFS" : "—";
+      const clinical = analyzePureToneClinical();
+      const leftTxt = clinical.left ? `约 ${clinical.left.estDb} dB (${clinical.left.label})` : "未测 (切换左耳测)";
+      const rightTxt = clinical.right ? `约 ${clinical.right.estDb} dB (${clinical.right.label})` : "未测 (切换右耳测)";
+      const clinicalHtml = clinical.tested ? `
+        <div class="clinical-box">
+          <h3><span>医院参考听损解读与靶向训练建议</span>${clinical.both && !clinical.left && !clinical.right ? `<span class="trial-badge">双耳参考：约 ${clinical.both.estDb} dB (${clinical.both.label})</span>` : ""}</h3>
+          <div class="clinical-ears">
+            <div class="ear-stat is-left"><strong>左耳 PTA 参考平均损失</strong><span>${leftTxt}</span></div>
+            <div class="ear-stat is-right"><strong>右耳 PTA 参考平均损失</strong><span>${rightTxt}</span></div>
+          </div>
+          <p class="clinical-sounds">
+            <strong>主要受影响频段：</strong>${clinical.bandSummary}<br>
+            <strong>日常易漏听声音：</strong>${clinical.missedSounds.join("；")}
+          </p>
+          <div class="rx-list">
+            ${clinical.recommendations.map(rec => `
+              <div class="rx-row">
+                <span><strong>${rec.title}</strong><small>${rec.reason}</small></span>
+                <button type="button" class="rx-btn" data-rx-mod="${rec.mod}" data-rx-sub="${rec.sub}">直达练习 →</button>
+              </div>
+            `).join("")}
+          </div>
+          <span class="clinical-note">${clinical.skipHint} 注：该 dB 为本机相对声级估算参考，临床精准验配请以医院隔音室声场纯音听阈为准。</span>
+        </div>
+      ` : `
+        <div class="clinical-box">
+          <h3>医院参考听损解读与靶向训练建议</h3>
+          <p class="clinical-sounds">分别切换到<strong>左耳 / 右耳</strong>（或双耳）完成至少 2 个频点后，系统将自动按 500–4k Hz 参考损失估算左右耳受损分贝、提示生活易漏听声音并生成靶向练习捷径。</p>
+        </div>
+      `;
       bodyHtml = `
         <dl class="kpi-grid">
           <div class="kpi-card"><dt>已完成频点</dt><dd>${doneFreqs.length} / 6</dd></div>
@@ -1040,9 +1210,10 @@
           <div class="kpi-card"><dt>平均相对阈</dt><dd>${avg}</dd></div>
         </dl>
         <div class="chart-box">
-          <h3>纯音相对听力图（250–8000 Hz）</h3>
+          <h3>纯音参考听力图（250–8000 Hz · 叠加言语香蕉区）</h3>
           ${renderAudiogramSvg()}
         </div>
+        ${clinicalHtml}
       `;
     } else if (active === "m1") {
       const lingItems = state.bank.modules.ling7;
@@ -1185,6 +1356,12 @@
   function bindStageEvents() {
     stageEl.querySelector("#btn-play-main")?.addEventListener("click", playCurrentStimulus);
     stageEl.querySelector("#btn-replay-main")?.addEventListener("click", playCurrentStimulus);
+    for (const btn of stageEl.querySelectorAll("[data-speech-rate]")) {
+      btn.addEventListener("click", () => {
+        state.speechRate = Number(btn.dataset.speechRate) || 1.0;
+        render();
+      });
+    }
 
     // Module 1 events
     for (const btn of stageEl.querySelectorAll("[data-m1-sub]")) {
@@ -1341,15 +1518,42 @@
         }
         const babbleUrls = (state.bank.noiseTracks ?? []).map(t => audioUrl(t.audioFile));
         if (files.length > 1) {
-          await audioEngine.playSequence({urls: files.map(audioUrl), gapSec: 0.45});
+          await audioEngine.playSequence({urls: files.map(audioUrl), gapSec: 0.45, rate: state.speechRate});
         } else {
           await audioEngine.playSpeech({
             url: audioUrl(files[0]),
             noiseType: state.activeModule === "m3" ? state.m3.noiseType : "none",
             snrDb: rec.snrDb ?? 5,
-            babbleUrls
+            babbleUrls,
+            rate: state.speechRate
           });
         }
+      });
+    }
+    for (const btn of reportEl.querySelectorAll("[data-rx-mod]")) {
+      btn.addEventListener("click", () => {
+        audioEngine.stopAll();
+        const mod = btn.dataset.rxMod;
+        const sub = btn.dataset.rxSub;
+        if (mod === "m1") {
+          state.activeModule = "m1";
+          state.m1Sub = sub || "ling7";
+        } else if (mod === "m2") {
+          saveSubSession("m2");
+          state.activeModule = "m2";
+          if (sub) state.m2.sub = sub;
+          resetM2(false);
+        } else if (mod === "m3") {
+          state.activeModule = "m3";
+          if (sub) state.m3.sub = sub;
+          resetM3();
+        } else if (mod === "m4") {
+          saveSubSession("m4");
+          state.activeModule = "m4";
+          if (sub) state.m4.sub = sub;
+          resetM4(false);
+        }
+        render();
       });
     }
     reportEl.querySelector("#btn-reset-module")?.addEventListener("click", () => {
@@ -1378,7 +1582,9 @@
         exportedAt: new Date().toISOString(),
         feedbackMode: state.feedbackMode,
         themeMode: state.themeMode,
+        speechRate: state.speechRate,
         pureToneThresholdsDbFs: state.pureTone.thresholds,
+        pureToneClinicalSummary: analyzePureToneClinical(),
         ling7Results: state.ling7.results.map(r => ({id: r.trial.target.id, correct: r.correct})),
         speechQuietResults: m2All.map(r => ({sub: r.trial.sub, id: r.trial.target.id, correct: r.correct})),
         speechNoiseResults: state.m3.results.map(r => ({
@@ -1520,7 +1726,7 @@
 
   async function init() {
     try {
-      const resp = await fetch("./audiometry-bank.json?v=20261202-2");
+      const resp = await fetch("./audiometry-bank.json?v=20261203");
       if (!resp.ok) throw new Error("无法加载测听题库清单");
       state.bank = await resp.json();
       buildLing7Trials();

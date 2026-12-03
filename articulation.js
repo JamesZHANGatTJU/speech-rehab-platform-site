@@ -421,6 +421,9 @@ function createArticulation(panel, onSeek, beforeWordPlayback, callbacks = {}) {
     if (wordLoopBtn) {
       wordLoopBtn.hidden = !wordSelected || !wordClip;
       wordLoopBtn.setAttribute("aria-pressed", String(wordLoopEnabled));
+      if (!wordLoopTimer) {
+        wordLoopBtn.textContent = wordLoopEnabled ? "停止循环" : "单字循环";
+      }
     }
     syncWordProgress();
     if (!wordClip) {
@@ -546,13 +549,15 @@ function createArticulation(panel, onSeek, beforeWordPlayback, callbacks = {}) {
     syncWordButton();
     if (wordLoopEnabled && wordSelected && wordClip) {
       const targetSyllable = activeSyllable;
+      if (wordLoopBtn) wordLoopBtn.textContent = "循环中 · 跟读停顿…";
       wordLoopTimer = setTimeout(() => {
         wordLoopTimer = 0;
+        if (wordLoopBtn) wordLoopBtn.textContent = wordLoopEnabled ? "停止循环" : "单字循环";
         if (wordLoopEnabled && wordSelected && activeSyllable === targetSyllable && wordClip) {
           wordPosition = 0;
           playWord();
         }
-      }, 260);
+      }, 2260);
     }
   }
 

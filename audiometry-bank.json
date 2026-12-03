@@ -168,7 +168,7 @@
           "contrast": "shū / shú / shǔ / shù 声调四声对比",
           "items": [
             {"id": "tone_shu1", "text": "书", "pinyin": "shū", "tone": 1, "icon": "item-book", "speaker": "male_std", "ttsText": "书", "audioFile": "tone_shu1.wav"},
-            {"id": "tone_shu2", "text": "熟", "pinyin": "shú", "tone": 2, "icon": "item-ripe", "speaker": "male_std", "ttsText": "赎", "audioFile": "tone_shu2.wav"},
+            {"id": "tone_shu2", "text": "熟", "pinyin": "shú", "tone": 2, "icon": "item-ripe", "speaker": "male_std", "ttsText": "熟", "audioFile": "tone_shu2.wav"},
             {"id": "tone_shu3", "text": "鼠", "pinyin": "shǔ", "tone": 3, "icon": "ling-i", "speaker": "male_std", "ttsText": "鼠", "audioFile": "tone_shu3.wav"},
             {"id": "tone_shu4", "text": "树", "pinyin": "shù", "tone": 4, "icon": "item-tree", "speaker": "male_std", "ttsText": "树", "audioFile": "tone_shu4.wav"}
           ]
@@ -210,7 +210,7 @@
           "contrast": "前鼻音与后鼻音辨别（-n/-ng）",
           "items": [
             {"id": "char_jin", "text": "金", "pinyin": "jīn", "icon": "item-gold", "speaker": "male_std", "ttsText": "金", "audioFile": "char_jin.wav"},
-            {"id": "char_jing", "text": "鲸", "pinyin": "jīng", "icon": "item-whale", "speaker": "male_std", "ttsText": "京", "audioFile": "char_jing.wav"},
+            {"id": "char_jing", "text": "鲸", "pinyin": "jīng", "icon": "item-whale", "speaker": "male_std", "ttsText": "鲸", "audioFile": "char_jing.wav"},
             {"id": "char_pen", "text": "盆", "pinyin": "pén", "icon": "item-basin", "speaker": "male_std", "ttsText": "盆", "audioFile": "char_pen.wav"},
             {"id": "char_peng", "text": "棚", "pinyin": "péng", "icon": "item-shed", "speaker": "male_std", "ttsText": "棚", "audioFile": "char_peng.wav"}
           ]
@@ -491,7 +491,8 @@
       "pragmatics": [
         {
           "id": "prag_sarcasm_1",
-          "scenario": "讽刺反语 · 约会迟到了半小时",
+          "scenario": "对话情景：与朋友碰面交流",
+          "revealScenario": "背景揭示：对方约会迟到了半小时，说话带有冷讽停顿。",
           "text": "你可真是太准时了。",
           "ttsText": "哼，你可真是——太准时了。",
           "stylePreset": "sarcasm",
@@ -507,7 +508,8 @@
         },
         {
           "id": "prag_sincere_1",
-          "scenario": "讽刺反语 · 踩点按时抵达",
+          "scenario": "对话情景：与朋友碰面交流",
+          "revealScenario": "背景揭示：对方准点抵达，说话人由衷赞许。",
           "text": "你可真是太准时了。",
           "ttsText": "哇，你可真是太准时了！",
           "stylePreset": "sincere",
@@ -523,7 +525,8 @@
         },
         {
           "id": "prag_sarcasm_2",
-          "scenario": "讽刺反语 · 方案出了纰漏",
+          "scenario": "对话情景：讨论一个新提出的方案",
+          "revealScenario": "背景揭示：方案实施时出了纰漏，说话人用反语表达无奈。",
           "text": "这主意可真是绝了。",
           "ttsText": "呵……这主意，可真是——绝了。",
           "stylePreset": "sarcasm",
@@ -539,7 +542,8 @@
         },
         {
           "id": "prag_sincere_2",
-          "scenario": "真诚赞扬 · 家人夸奖整洁",
+          "scenario": "对话情景：回家走进客厅后的评价",
+          "revealScenario": "背景揭示：看到家里整理得井井有条，发出真诚夸赞。",
           "text": "房间收拾得真干净呀。",
           "ttsText": "房间收拾得真干净呀！",
           "stylePreset": "sincere",
@@ -555,7 +559,8 @@
         },
         {
           "id": "prag_eager_1",
-          "scenario": "答应 vs 敷衍 · 朋友邀请周末出游",
+          "scenario": "对话情景：朋友邀请周末出游",
+          "revealScenario": "背景揭示：语气干脆亮堂，确实乐意接受邀请。",
           "text": "行，下次有空一定去。",
           "ttsText": "好呀！没问题，下次有空我一定去！",
           "stylePreset": "eager",
@@ -571,7 +576,8 @@
         },
         {
           "id": "prag_evasive_1",
-          "scenario": "答应 vs 敷衍 · 客套回应邀请",
+          "scenario": "对话情景：朋友邀请周末出游",
+          "revealScenario": "背景揭示：音调扁平拖延、伴随迟疑声，实为客套推辞。",
           "text": "行，下次有空一定去。",
           "ttsText": "呃……行吧，等以后有空再说吧。",
           "stylePreset": "evasive",
@@ -587,7 +593,8 @@
         },
         {
           "id": "prag_ask_1",
-          "scenario": "求证 vs 责备 · 核对文件是否完成",
+          "scenario": "对话情景：核对一份材料的完成情况",
+          "revealScenario": "背景揭示：语气平和均衡，仅确认是否完成。",
           "text": "你真的已经检查完了吗？",
           "ttsText": "你真的已经检查完了吗？",
           "stylePreset": "question",
@@ -603,7 +610,8 @@
         },
         {
           "id": "prag_reproach_1",
-          "scenario": "求证 vs 责备 · 发现明显遗漏后追问",
+          "scenario": "对话情景：核对一份材料的完成情况",
+          "revealScenario": "背景揭示：重音突兀施压于“真的”，实为怀疑疏漏的反问责备。",
           "text": "你真的已经检查完了吗？",
           "ttsText": "你真的！已经检查完了吗？！",
           "stylePreset": "reproach",
@@ -619,7 +627,8 @@
         },
         {
           "id": "prag_tease_1",
-          "scenario": "调侃 vs 抱怨 · 看到朋友桌面摆满零食和摆件",
+          "scenario": "对话情景：看到朋友桌面后的评价",
+          "revealScenario": "背景揭示：带着轻快笑声口吻，对摆满小玩意的朋友善意打趣。",
           "text": "你这桌子上可真是啥都有。",
           "ttsText": "哈哈，你这桌子上可真是啥都有啊！",
           "stylePreset": "tease",
@@ -635,7 +644,8 @@
         },
         {
           "id": "prag_complain_1",
-          "scenario": "调侃 vs 抱怨 · 找不到工作空间时嘟囔",
+          "scenario": "对话情景：看到朋友桌面后的评价",
+          "revealScenario": "背景揭示：句首叹气加低沉停顿，明显在抱怨桌面杂乱。",
           "text": "你这桌子上可真是啥都有。",
           "ttsText": "唉，你这桌子上，可真是啥都有……",
           "stylePreset": "complain",
@@ -651,7 +661,8 @@
         },
         {
           "id": "prag_certain_1",
-          "scenario": "笃定 vs 犹豫 · 询问明天出行天气",
+          "scenario": "对话情景：讨论明天出行天气",
+          "revealScenario": "背景揭示：说话笃定干脆，有十足把握。",
           "text": "明天肯定不会下雨。",
           "ttsText": "放心！明天肯定不会下雨。",
           "stylePreset": "certain",
@@ -667,7 +678,8 @@
         },
         {
           "id": "prag_hesitant_1",
-          "scenario": "笃定 vs 犹豫 · 心里没底地猜测天气",
+          "scenario": "对话情景：讨论明天出行天气",
+          "revealScenario": "背景揭示：语速拖慢伴迟疑气音，内心其实不太拿得准。",
           "text": "明天肯定不会下雨。",
           "ttsText": "嗯……明天，应该不会下雨吧……",
           "stylePreset": "hesitant",
@@ -683,7 +695,8 @@
         },
         {
           "id": "prag_comfort_1",
-          "scenario": "安抚 vs 命令 · 对方遇到委屈想倾诉",
+          "scenario": "对话情景：交流发生的事情",
+          "revealScenario": "背景揭示：音色温厚放缓，是在温柔安抚对方慢慢说。",
           "text": "你先坐下来把话说清楚。",
           "ttsText": "别急，你先坐下来，慢慢把话说清楚。",
           "stylePreset": "comfort",
@@ -699,7 +712,8 @@
         },
         {
           "id": "prag_command_1",
-          "scenario": "安抚 vs 命令 · 制止混乱要求立刻交代",
+          "scenario": "对话情景：交流发生的事情",
+          "revealScenario": "背景揭示：强硬压迫语气，是在严厉命令对方立刻交代。",
           "text": "你先坐下来把话说清楚。",
           "ttsText": "站住！你先坐下来，把话说清楚！",
           "stylePreset": "command",
@@ -717,7 +731,7 @@
       "prosody": [
         {
           "id": "pros_stmt_1",
-          "scenario": "语调句型辨别 · 同字无“吗”",
+          "scenario": "句调辨别 · 同字靠句末音高判断",
           "text": "他今天去北京",
           "ttsText": "他今天去北京。",
           "stylePreset": "calm",
@@ -733,7 +747,7 @@
         },
         {
           "id": "pros_ques_1",
-          "scenario": "语调句型辨别 · 同字无“吗”",
+          "scenario": "句调辨别 · 同字靠句末音高判断",
           "text": "他今天去北京",
           "ttsText": "他今天，去北京？",
           "stylePreset": "question",
@@ -749,7 +763,8 @@
         },
         {
           "id": "pros_pause_1a",
-          "scenario": "韵律停顿消歧 · 谁发表了评价？",
+          "scenario": "断句消歧 · 听停顿位置判断语义",
+          "revealScenario": "切分位置：哥哥说｜弟弟不对（哥哥认为弟弟不对）。",
           "text": "哥哥说弟弟不对",
           "ttsText": "哥哥说——弟弟不对。",
           "stylePreset": "calm",
@@ -765,7 +780,8 @@
         },
         {
           "id": "pros_pause_1b",
-          "scenario": "韵律停顿消歧 · 谁在招呼哥哥？",
+          "scenario": "断句消歧 · 听停顿位置判断语义",
+          "revealScenario": "切分位置：哥哥｜说弟弟不对（呼唤哥哥去评价弟弟）。",
           "text": "哥哥说弟弟不对",
           "ttsText": "哥哥！说弟弟不对。",
           "stylePreset": "calm",
@@ -781,7 +797,8 @@
         },
         {
           "id": "pros_pause_2a",
-          "scenario": "韵律停顿消歧 · 玩具归属谁？",
+          "scenario": "断句消歧 · 听停顿位置判断语义",
+          "revealScenario": "切分位置：小猫和｜小狗的玩具（小猫与小狗的玩具并列）。",
           "text": "小猫和小狗的玩具",
           "ttsText": "小猫和——小狗的玩具。",
           "stylePreset": "calm",
@@ -797,7 +814,8 @@
         },
         {
           "id": "pros_pause_2b",
-          "scenario": "韵律停顿消歧 · 玩具归属谁？",
+          "scenario": "断句消歧 · 听停顿位置判断语义",
+          "revealScenario": "切分位置：小猫｜和小狗的玩具（二者共同的玩具）。",
           "text": "小猫和小狗的玩具",
           "ttsText": "小猫，和小狗的玩具。",
           "stylePreset": "calm",
@@ -936,7 +954,8 @@
         {
           "id": "talker_diff_mm",
           "taskKind": "same_diff",
-          "scenario": "同人 / 异人辨别 · 同性别不同说话人区分",
+          "scenario": "同人 / 异人辨别 · 连续听两句话判断是否为同一说话人",
+          "revealScenario": "说话人揭示：前句沉稳男声（~120 Hz），后句青年男声（~165 Hz），属于同性别不同人。",
           "text": "请听连续两句语音，判断是否为同一个人说话",
           "target": "diff",
           "clips": [
@@ -954,7 +973,7 @@
         {
           "id": "vq_normal_1",
           "scenario": "发声态辨别 · 听音色与发声方式",
-          "text": "快点过来，我给你看个好东西。",
+          "text": "快点过来，给你看个东西。",
           "ttsText": "快点过来，我给你看个好东西。",
           "stylePreset": "calm",
           "speaker": "female_std",
@@ -971,7 +990,7 @@
         {
           "id": "vq_whisper_1",
           "scenario": "发声态辨别 · 听音色与发声方式",
-          "text": "快点过来，我给你看个好东西。",
+          "text": "快点过来，给你看个东西。",
           "ttsText": "嘘，快点过来，我给你看个好东西。",
           "stylePreset": "whisper",
           "speaker": "female_std",
@@ -988,7 +1007,7 @@
         {
           "id": "vq_shout_1",
           "scenario": "发声态辨别 · 听音色与发声方式",
-          "text": "快点过来，这儿风景太美了！",
+          "text": "快点过来，看看这边。",
           "ttsText": "喂！快点过来！这儿风景太美了！",
           "stylePreset": "shout",
           "speaker": "male_std",
@@ -1005,7 +1024,7 @@
         {
           "id": "vq_laugh_1",
           "scenario": "发声态辨别 · 听音色与发声方式",
-          "text": "哈哈，快点过来看看这个！",
+          "text": "快点过来看看这个。",
           "ttsText": "哈哈哈，真有趣，快点过来看看这个！",
           "stylePreset": "laugh",
           "speaker": "female_std",

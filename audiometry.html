@@ -5,24 +5,25 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark">
   <title>听觉评估与测听平台 · 面向聋人语音康复</title>
-  <script defer src="./audiometry-icons.js?v=20261202-2"></script>
-  <script defer src="./audiometry-audio.js?v=20261202-2"></script>
-  <script defer src="./audiometry.js?v=20261202-2"></script>
+  <script defer src="./audiometry-icons.js?v=20261203"></script>
+  <script defer src="./audiometry-audio.js?v=20261203"></script>
+  <script defer src="./audiometry.js?v=20261203"></script>
   <style>
     :root {
       color-scheme: dark;
-      --base: #050914;
-      --surface: #0b1426;
-      --surface-raised: #13213b;
-      --line: #294163;
-      --line-soft: rgb(116 175 245 / .16);
-      --text: #eef5ff;
-      --muted: #9eb5d4;
-      --cyan: #59eaff;
-      --violet: #c5aaff;
-      --amber: #f4c78e;
-      --success: #7ff0ad;
-      --attention: #ff8ea4;
+      --base: #050811;
+      --surface: #111c33;
+      --surface-report: #0c1528;
+      --surface-raised: #1b2d50;
+      --line: #3e6496;
+      --line-soft: rgb(146 196 255 / .24);
+      --text: #ffffff;
+      --muted: #d4e4f7;
+      --cyan: #67f2ff;
+      --violet: #d0baff;
+      --amber: #ffd28d;
+      --success: #86f7b4;
+      --attention: #ff98ad;
       --gap: clamp(12px, 1.4vw, 20px);
       --pad: clamp(14px, 1.5vw, 22px);
       font-family: "HarmonyOS Sans SC", "PingFang SC", "Microsoft YaHei UI", "Aptos", sans-serif;
@@ -30,27 +31,25 @@
       background: var(--base);
     }
     body[data-theme="kids"] {
-      --cyan: #67f3ff;
-      --amber: #ffd978;
-      --success: #86f7b4;
-      --line: #3c608f;
+      --cyan: #72f5ff;
+      --amber: #ffdf82;
+      --success: #8ff9bc;
+      --line: #4b79b2;
     }
     * {
       box-sizing: border-box;
       scrollbar-width: thin;
-      scrollbar-color: #34527a transparent;
+      scrollbar-color: #466ea3 transparent;
     }
     *::-webkit-scrollbar { width: 6px; height: 6px; }
-    *::-webkit-scrollbar-thumb { background: rgb(88 134 196 / .42); border-radius: 999px; }
+    *::-webkit-scrollbar-thumb { background: rgb(110 162 230 / .52); border-radius: 999px; }
     body {
       min-height: 100vh;
       margin: 0;
       overflow-x: clip;
       background:
-        linear-gradient(90deg, rgb(117 183 255 / .05) 1px, transparent 1px) 0 0 / 28px 28px,
-        linear-gradient(rgb(117 183 255 / .05) 1px, transparent 1px) 0 0 / 28px 28px,
-        radial-gradient(ellipse at 10% -4%, rgb(20 68 124 / .65) 0, transparent 54%),
-        radial-gradient(ellipse at 95% 10%, rgb(61 32 104 / .55) 0, transparent 52%),
+        radial-gradient(ellipse at 12% -4%, rgb(24 72 132 / .48) 0, transparent 50%),
+        radial-gradient(ellipse at 94% 12%, rgb(68 38 118 / .42) 0, transparent 48%),
         var(--base);
     }
     body[data-theme="kids"] {
@@ -194,17 +193,17 @@
     }
     .module-card {
       text-align: left;
-      padding: 11px 14px;
+      padding: 12px 15px;
       border-radius: 13px;
-      border: 1px solid var(--line);
-      background: linear-gradient(155deg, rgb(22 38 68 / .92), rgb(11 20 38 / .94));
+      border: 1.5px solid var(--line);
+      background: linear-gradient(155deg, #1b2f54, #101c34);
       display: grid;
       gap: 4px;
     }
     .module-card[aria-selected="true"] {
       border-color: var(--cyan);
-      background: linear-gradient(145deg, rgb(22 58 92 / .94), rgb(26 24 62 / .94));
-      box-shadow: 0 8px 22px rgb(0 4 14 / .45), inset 0 1px rgb(89 234 255 / .35);
+      background: linear-gradient(145deg, #1b4d7c, #24215a);
+      box-shadow: 0 8px 24px rgb(0 4 14 / .55), inset 0 1.5px rgb(103 242 255 / .5);
     }
     .module-card-top {
       display: flex;
@@ -213,20 +212,20 @@
       gap: 8px;
     }
     .module-tag {
-      font-size: 11px;
+      font-size: 11.5px;
       font-weight: 700;
-      padding: 2px 7px;
+      padding: 2px 8px;
       border-radius: 999px;
-      background: rgb(89 234 255 / .14);
+      background: rgb(103 242 255 / .18);
       color: var(--cyan);
     }
     .module-stat {
-      font-size: 11.5px;
+      font-size: 12px;
       color: var(--muted);
       font-variant-numeric: tabular-nums;
     }
-    .module-title { font-size: 15px; font-weight: 700; color: var(--text); }
-    .module-desc { font-size: 12px; color: var(--muted); line-height: 1.35; }
+    .module-title { font-size: 15.5px; font-weight: 700; color: #ffffff; }
+    .module-desc { font-size: 12.5px; color: var(--muted); line-height: 1.4; }
 
     /* 主工作区：左作答舞台 + 右实时报告 */
     .aud-workspace {
@@ -239,12 +238,16 @@
       min-width: 0;
       padding: var(--pad);
       border-radius: 15px;
-      border: 1px solid var(--line);
-      background: linear-gradient(155deg, rgb(24 44 76 / .24), transparent 55%), var(--surface);
-      box-shadow: 0 12px 28px rgb(0 3 14 / .42), inset 0 1px rgb(164 211 255 / .11);
+      border: 1.5px solid var(--line);
+      background: var(--surface);
+      box-shadow: 0 14px 32px rgb(0 3 14 / .56), inset 0 1px rgb(186 222 255 / .16);
       display: flex;
       flex-direction: column;
       gap: 14px;
+    }
+    .report-panel {
+      background: var(--surface-report);
+      border-top: 2px solid rgb(103 242 255 / .55);
     }
 
     /* 舞台头部与子模式标签 */
@@ -263,18 +266,19 @@
       gap: 6px;
     }
     .subtabs button {
-      min-height: 32px;
-      padding: 4px 12px;
+      min-height: 33px;
+      padding: 4px 13px;
       font-size: 13px;
       font-weight: 600;
       color: var(--muted);
-      background: #0f1b33;
+      background: #142340;
+      border-color: #365783;
     }
     .subtabs button[aria-selected="true"] {
-      color: #ecfbff;
+      color: #ffffff;
       border-color: var(--cyan);
-      background: #173858;
-      box-shadow: inset 0 -2px var(--cyan);
+      background: #1c4874;
+      box-shadow: inset 0 -2.5px var(--cyan);
     }
     .stage-controls {
       display: flex;
@@ -531,9 +535,33 @@
       min-height: 108px;
       padding: 14px 16px;
       border-radius: 14px;
-      border: 1.5px solid var(--line);
-      background: linear-gradient(155deg, rgb(22 37 68 / .92), rgb(12 22 42 / .94));
+      border: 1.5px solid #3c6294;
+      background: linear-gradient(155deg, #1b2e52, #12203b);
       text-align: left;
+    }
+    .rate-seg {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      padding: 3px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: #0d182d;
+    }
+    .rate-seg button {
+      min-height: 28px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 650;
+    }
+    .rate-seg button[aria-pressed="true"] {
+      color: #ffffff;
+      border-color: var(--amber);
+      background: #2f385c;
     }
     body[data-theme="kids"] .choice-card {
       min-height: 126px;
@@ -640,9 +668,9 @@
     .choice-icon { width: 54px; height: 54px; flex: none; }
     body[data-theme="kids"] .choice-icon { width: 64px; height: 64px; }
     .choice-body { min-width: 0; display: grid; gap: 3px; }
-    .choice-label { font-size: 18px; font-weight: 700; color: #f4f9ff; overflow-wrap: anywhere; }
+    .choice-label { font-size: 18px; font-weight: 700; color: #ffffff; overflow-wrap: anywhere; }
     body[data-theme="kids"] .choice-label { font-size: 20px; }
-    .choice-sub { font-size: 12.5px; color: var(--muted); }
+    .choice-sub { font-size: 13px; color: var(--muted); }
 
     /* 即时反馈与声学线索展开 */
     .feedback-box {
@@ -684,24 +712,84 @@
       gap: 8px;
     }
     .kpi-card {
-      padding: 8px 10px;
+      padding: 9px 10px;
       border-radius: 10px;
       border: 1px solid var(--line);
-      background: #0e1a31;
+      background: #142341;
       text-align: center;
     }
-    .kpi-card dt { font-size: 11px; color: var(--muted); }
-    .kpi-card dd { margin: 2px 0 0; font-size: 19px; font-weight: 700; color: var(--text); font-variant-numeric: tabular-nums; }
+    .kpi-card dt { font-size: 12px; color: var(--muted); }
+    .kpi-card dd { margin: 2px 0 0; font-size: 19px; font-weight: 700; color: #ffffff; font-variant-numeric: tabular-nums; }
     .chart-box {
-      padding: 10px 12px;
+      padding: 11px 13px;
       border-radius: 11px;
       border: 1px solid var(--line);
-      background: #091224;
+      background: #101b32;
       display: grid;
       gap: 8px;
     }
-    .chart-box h3 { font-size: 13px; color: var(--violet); }
-    .report-svg { width: 100%; height: 210px; display: block; }
+    .chart-box h3 { font-size: 13.5px; color: var(--violet); }
+    .report-svg { width: 100%; height: 215px; display: block; }
+    .clinical-box {
+      padding: 11px 13px;
+      border-radius: 11px;
+      border: 1.5px solid rgb(103 242 255 / .42);
+      background: linear-gradient(155deg, #132544, #0f1b32);
+      display: grid;
+      gap: 8px;
+    }
+    .clinical-box h3 { font-size: 13.5px; color: var(--cyan); display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .clinical-ears {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .ear-stat {
+      padding: 7px 10px;
+      border-radius: 9px;
+      border: 1px solid var(--line);
+      background: #0c1629;
+      display: grid;
+      gap: 2px;
+    }
+    .ear-stat strong { font-size: 12.5px; color: var(--muted); }
+    .ear-stat span { font-size: 15px; font-weight: 700; color: #ffffff; font-variant-numeric: tabular-nums; }
+    .ear-stat.is-left span { color: #79c4ff; }
+    .ear-stat.is-right span { color: #ff9eb4; }
+    .clinical-sounds {
+      margin: 0;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: #0c1526;
+      border: 1px solid var(--line-soft);
+      font-size: 12.5px;
+      color: var(--text);
+      line-height: 1.48;
+    }
+    .rx-list { display: grid; gap: 6px; }
+    .rx-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 9px;
+      border-radius: 8px;
+      background: #142442;
+      border: 1px solid var(--line-soft);
+      font-size: 12.5px;
+    }
+    .rx-row small { display: block; color: var(--muted); font-size: 11.5px; }
+    .rx-btn {
+      min-height: 28px;
+      padding: 3px 10px;
+      font-size: 12px;
+      font-weight: 650;
+      border-color: var(--cyan);
+      background: #194570;
+      color: #ffffff;
+      flex: none;
+    }
+    .clinical-note { font-size: 11.5px; color: var(--muted); }
 
     .ling-matrix {
       display: grid;
@@ -792,10 +880,10 @@
     }
     .summary-tile {
       text-align: left;
-      padding: 10px 13px;
+      padding: 11px 14px;
       border-radius: 12px;
-      border: 1px solid var(--line);
-      background: linear-gradient(155deg, rgb(16 30 56 / .88), rgb(10 19 36 / .94));
+      border: 1.5px solid var(--line);
+      background: linear-gradient(155deg, #172848, #0f1b33);
       display: grid;
       gap: 5px;
     }
