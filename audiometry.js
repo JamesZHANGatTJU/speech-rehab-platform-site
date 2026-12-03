@@ -2076,6 +2076,7 @@
   }
 
   function render() {
+    if (!state.bank) return;
     syncThemeShellText();
     renderKidsHud();
     updateModuleNavBadges();
