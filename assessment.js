@@ -238,7 +238,7 @@ function createAssessment(panel, guidance, callbacks = {}) {
 
   function isWeakRow(row) {
     return [row.wordScore, row.initialScore, row.finalScore, row.toneScore]
-      .some(score => Number.isFinite(score) && score < passMinimum);
+      .some(score => Number.isFinite(score) && score < attentionBelow);
   }
 
   function scrollWithinContainer(container, item) {
@@ -354,7 +354,7 @@ function createAssessment(panel, guidance, callbacks = {}) {
       return;
     }
     if (!visibleEntries.length) {
-      evaluation.textContent = "本句暂无低于 80 分的薄弱字，可切回「全部」查看。";
+      evaluation.textContent = "本句暂无低于 60 分的薄弱字，可切回「全部」查看。";
       return;
     }
     evaluation.textContent = "";
@@ -449,7 +449,7 @@ function createAssessment(panel, guidance, callbacks = {}) {
     if (!currentRows.length) {
       message.textContent = currentMessage;
     } else if (!visible.length) {
-      message.textContent = "本句暂无低于 80 分的薄弱字，可切回「全部」查看。";
+      message.textContent = "本句暂无低于 60 分的薄弱字，可切回「全部」查看。";
     } else {
       message.textContent = "";
     }

@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark">
   <title>听觉评估与测听平台 · 面向聋人语音康复</title>
-  <script defer src="./audiometry-icons.js?v=20261203-2"></script>
-  <script defer src="./audiometry-audio.js?v=20261203-2"></script>
-  <script defer src="./audiometry.js?v=20261203-2"></script>
+  <script defer src="audiometry-icons.js?v=20261204-1"></script>
+  <script defer src="audiometry-audio.js?v=20261204-1"></script>
+  <script defer src="audiometry.js?v=20261204-1"></script>
   <style>
     :root {
       color-scheme: dark;
@@ -31,10 +31,28 @@
       background: var(--base);
     }
     body[data-theme="kids"] {
-      --cyan: #72f5ff;
-      --amber: #ffdf82;
-      --success: #8ff9bc;
-      --line: #4b79b2;
+      color-scheme: light;
+      --base: #dff3ff;
+      --surface: #ffffff;
+      --surface-report: #fffdf5;
+      --surface-raised: #f0f8ff;
+      --line: #89c4f4;
+      --line-soft: #cce7fd;
+      --text: #1b2d4d;
+      --muted: #4a638c;
+      --cyan: #0b84d8;
+      --violet: #7b4ce2;
+      --amber: #e67e22;
+      --success: #0e9f6e;
+      --attention: #d9435f;
+      background:
+        radial-gradient(ellipse 36% 15% at 0% 103%, #a5df99 96%, transparent 100%),
+        radial-gradient(ellipse 49% 12% at 100% 103%, #a9dea1 96%, transparent 100%),
+        radial-gradient(circle at 12% 7%, rgb(255 215 90 / .58) 0, rgb(255 215 90 / 0) 24%),
+        radial-gradient(circle at 86% 12%, rgb(255 255 255 / .82) 0, rgb(255 255 255 / 0) 26%),
+        radial-gradient(circle at 28% 22%, rgb(255 255 255 / .74) 0, rgb(255 255 255 / 0) 22%),
+        linear-gradient(180deg, #b8e7ff 0%, #e7f7ff 48%, #fffbe6 78%, #d7f8d6 100%);
+      color: var(--text);
     }
     * {
       box-sizing: border-box;
@@ -52,13 +70,821 @@
         radial-gradient(ellipse at 94% 12%, rgb(68 38 118 / .42) 0, transparent 48%),
         var(--base);
     }
-    body[data-theme="kids"] {
-      background:
-        radial-gradient(ellipse at 12% 0%, rgb(28 96 142 / .65) 0, transparent 52%),
-        radial-gradient(ellipse at 92% 14%, rgb(88 46 132 / .55) 0, transparent 50%),
-        radial-gradient(ellipse at 50% 100%, rgb(22 72 96 / .45) 0, transparent 55%),
-        #071022;
+    /* 儿童趣味亮色绘本风全量覆写（确保零白字白底、糖果积木高对比） */
+    @keyframes kidsBounce {
+      0%, 100% { transform: translateY(0) scale(1); }
+      40% { transform: translateY(-5px) scale(1.03); }
+      70% { transform: translateY(1px) scale(.99); }
     }
+    body[data-theme="kids"] h1 {
+      color: #184c54;
+      font-size: clamp(23px, 3vw, 32px);
+      letter-spacing: .025em;
+    }
+    body[data-theme="kids"] .platform-nav,
+    body[data-theme="kids"] .seg-group,
+    body[data-theme="kids"] .rate-seg {
+      background: #ffffff;
+      border: 2px solid #96d4ff;
+      box-shadow: 0 5px 14px rgb(35 120 190 / .10);
+    }
+    body[data-theme="kids"] .platform-nav-item,
+    body[data-theme="kids"] .seg-group button,
+    body[data-theme="kids"] .rate-seg button {
+      color: #45608a;
+    }
+    body[data-theme="kids"] .platform-nav-item[aria-current="page"],
+    body[data-theme="kids"] .seg-group button[aria-pressed="true"] {
+      background: linear-gradient(135deg, #259df4, #0b84d8);
+      border-color: #0b84d8;
+      color: #ffffff;
+      box-shadow: 0 3px 10px rgb(11 132 216 / .25);
+    }
+    body[data-theme="kids"] .rate-seg button[aria-pressed="true"] {
+      background: linear-gradient(135deg, #ffa629, #ff7b29);
+      border-color: #ea6f17;
+      color: #ffffff;
+    }
+    body[data-theme="kids"] .star-counter {
+      border: 2px solid #f59e0b;
+      background: #fff6cc;
+      color: #b45309;
+      box-shadow: 0 4px 0 #f3c84a;
+      padding: 6px 14px;
+      font-size: 14px;
+    }
+    body[data-theme="kids"] button,
+    body[data-theme="kids"] select {
+      color: var(--text);
+      background: #ffffff;
+      border-color: #96d4ff;
+    }
+    body[data-theme="kids"] button:not(:disabled):hover {
+      background: #e8f5ff;
+      border-color: #3fa2f5;
+    }
+    body[data-theme="kids"] .seg-group button[aria-pressed="true"]:not(:disabled):hover,
+    body[data-theme="kids"] .subtabs button[aria-selected="true"]:not(:disabled):hover {
+      background: linear-gradient(135deg, #168be0, #0870ba);
+      border-color: #075d9c;
+      color: #ffffff;
+    }
+    body[data-theme="kids"] .rate-seg button[aria-pressed="true"]:not(:disabled):hover {
+      background: linear-gradient(135deg, #f59512, #ef6616);
+      border-color: #d95d0e;
+      color: #ffffff;
+    }
+    body[data-theme="kids"] .toggle-pill[aria-pressed="true"]:not(:disabled):hover {
+      background: #e3d6ff;
+      border-color: #7c3aed;
+      color: #5b21b6;
+    }
+    body[data-theme="kids"] .module-card:not(:disabled):hover {
+      background: linear-gradient(160deg, #ffffff, #dff2ff);
+      border-color: #5ab6ff;
+    }
+    body[data-theme="kids"] .module-card[aria-selected="true"]:not(:disabled):hover {
+      border-color: #ff9f1c;
+      background: linear-gradient(155deg, #fffdf0, #ffe8b0);
+    }
+    body[data-theme="kids"] .module-card {
+      border-radius: 20px;
+      border: 2.5px solid #9bd6ff;
+      background: linear-gradient(160deg, #ffffff, #ebf7ff);
+      box-shadow: 0 5px 0 #b8e0fd;
+    }
+    body[data-theme="kids"] .module-card[aria-selected="true"] {
+      border-color: #ff9f1c;
+      background: linear-gradient(155deg, #fffdf0, #ffeec7);
+      box-shadow: 0 5px 0 #f4b740, 0 10px 22px rgb(255 159 28 / .20);
+    }
+    body[data-theme="kids"] .module-tag {
+      background: #dff2ff;
+      color: #0b6ec4;
+    }
+    body[data-theme="kids"] .module-card[aria-selected="true"] .module-tag {
+      background: #ff9f1c;
+      color: #ffffff;
+    }
+    body[data-theme="kids"] .module-title { color: #1b2d4d; font-size: 16px; }
+    body[data-theme="kids"] .panel {
+      border-radius: 24px;
+      border: 2.5px solid #9bd6ff;
+      background: #ffffff;
+      box-shadow: 0 12px 28px rgb(28 110 185 / .12);
+    }
+    body[data-theme="kids"] .report-panel {
+      background: #fffdf5;
+      border-color: #ffd37a;
+      border-top: 5px solid #ffb703;
+    }
+    body[data-theme="kids"] .kids-quest-banner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px 14px;
+      padding: 10px 15px;
+      border-radius: 18px;
+      border: 2px dashed #ffba49;
+      background: linear-gradient(125deg, #fff9dc, #eaf7ff);
+    }
+    body[data-theme="kids"] .kids-quest-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    body[data-theme="kids"] .kids-quest-left svg {
+      width: 44px;
+      height: 44px;
+      flex: none;
+    }
+    body[data-theme="kids"] .kids-quest-left strong {
+      display: block;
+      font-size: 14.5px;
+      color: #c2590a;
+    }
+    body[data-theme="kids"] .kids-quest-left small {
+      display: block;
+      font-size: 12px;
+      color: #47628a;
+    }
+    body[data-theme="kids"] .kids-star-slots {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #ffffff;
+      border: 1.5px solid #ffd166;
+    }
+    body[data-theme="kids"] .kids-star-dot {
+      font-size: 15px;
+      color: #cbd5e1;
+      line-height: 1;
+    }
+    body[data-theme="kids"] .kids-star-dot.is-lit {
+      color: #f59e0b;
+      text-shadow: 0 1px 4px rgb(245 158 11 / .45);
+    }
+    body[data-theme="kids"] .subtabs button {
+      border-radius: 999px;
+      border-width: 2px;
+      background: #f0f8ff;
+      border-color: #a6d8ff;
+      color: #36527c;
+    }
+    body[data-theme="kids"] .subtabs button[aria-selected="true"] {
+      background: #0b84d8;
+      border-color: #0b84d8;
+      color: #ffffff;
+      box-shadow: 0 3px 0 #0763a6;
+    }
+    body[data-theme="kids"] .toggle-pill {
+      background: #f2f8ff;
+      border: 1.5px solid #9fd2fa;
+      color: #39557d;
+    }
+    body[data-theme="kids"] .toggle-pill[aria-pressed="true"] {
+      background: #ede6ff;
+      border-color: #8b5cf6;
+      color: #5b21b6;
+    }
+    body[data-theme="kids"] .play-deck {
+      border-radius: 20px;
+      border: 2px solid #9bd6ff;
+      background: linear-gradient(125deg, #e7f6ff, #fff5dc);
+    }
+    body[data-theme="kids"] .btn-primary-play,
+    body[data-theme="kids"] .btn-next-action {
+      border: 2px solid #eb5e28;
+      background: linear-gradient(135deg, #ff9f1c, #ff6b57);
+      color: #ffffff;
+      box-shadow: 0 4px 0 #d9483b;
+      font-size: 15.5px;
+    }
+    body[data-theme="kids"] .btn-primary-play:not(:disabled):hover,
+    body[data-theme="kids"] .btn-next-action:not(:disabled):hover {
+      background: linear-gradient(135deg, #f5900a, #f2543e);
+      border-color: #cc4414;
+      color: #ffffff;
+    }
+    body[data-theme="kids"] .btn-primary-play.is-playing {
+      animation: kidsBounce .85s ease-in-out infinite;
+    }
+    body[data-theme="kids"] .trial-badge {
+      background: #ffffff;
+      border: 1.5px solid #96d4ff;
+      color: #1b2d4d;
+      font-weight: 650;
+    }
+    body[data-theme="kids"] .wave-indicator i { background: rgb(11 132 216 / .32); }
+    body[data-theme="kids"] .wave-indicator.is-playing i { background: #ff7b29; }
+
+    /* 糖果色立体积木选项卡片 */
+    body[data-theme="kids"] .choice-card {
+      min-height: 130px;
+      border-radius: 22px;
+      border: 2.5px solid #72c4ff;
+      background: #eaf6ff;
+      box-shadow: 0 6px 0 #8ecbfd;
+      padding: 16px 18px;
+      transition: transform .12s ease, box-shadow .12s ease, border-color .15s ease;
+    }
+    body[data-theme="kids"] .choice-card:nth-child(2) {
+      border-color: #f7c948;
+      background: #fff7db;
+      box-shadow: 0 6px 0 #ecc046;
+    }
+    body[data-theme="kids"] .choice-card:nth-child(3) {
+      border-color: #55d69a;
+      background: #e6fbf1;
+      box-shadow: 0 6px 0 #55cf96;
+    }
+    body[data-theme="kids"] .choice-card:nth-child(4) {
+      border-color: #ff8fb8;
+      background: #ffedf4;
+      box-shadow: 0 6px 0 #f28bb2;
+    }
+    body[data-theme="kids"] .choice-card:not(:disabled):hover {
+      transform: translateY(-2px);
+      background: #ffffff;
+      border-color: #0b84d8;
+      box-shadow: 0 8px 0 #6bbfff;
+    }
+    body[data-theme="kids"] .choice-card:not(:disabled):active {
+      transform: translateY(3px);
+    }
+    body[data-theme="kids"] .choice-card:disabled {
+      opacity: .84;
+    }
+    body[data-theme="kids"] .choice-card.is-correct,
+    body[data-theme="kids"] .choice-card.is-wrong,
+    body[data-theme="kids"] .choice-card.is-selected {
+      opacity: 1;
+    }
+    body[data-theme="kids"] .choice-card.is-correct {
+      border-color: #10b981;
+      background: #d3fae7;
+      box-shadow: 0 6px 0 #10b981;
+      animation: kidsBounce .45s ease;
+    }
+    body[data-theme="kids"] .choice-card.is-wrong {
+      border-color: #f43f5e;
+      background: #ffe2ea;
+      box-shadow: 0 6px 0 #f43f5e;
+    }
+    body[data-theme="kids"] .choice-key {
+      width: 26px;
+      height: 26px;
+      display: grid;
+      place-items: center;
+      padding: 0;
+      border-radius: 999px;
+      background: #ffffff;
+      border: 2px solid #7fbef5;
+      color: #1b2d4d;
+      font-size: 12.5px;
+      font-weight: 800;
+    }
+    body[data-theme="kids"] .choice-icon { width: 72px; height: 72px; }
+    body[data-theme="kids"] .choice-label { font-size: 21px; color: #1b2d4d; }
+    body[data-theme="kids"] .choice-sub { color: #46618a; }
+
+    /* 儿童模式下纯音/噪声/反馈/报告全亮色可读适配 */
+    body[data-theme="kids"] .disclaimer {
+      background: #fff6dc;
+      color: #6b4710;
+      border-inline-start: 4px solid #f59e0b;
+    }
+    body[data-theme="kids"] .freq-pill {
+      background: #f2f8ff;
+      border-color: #a6d8ff;
+      color: #1b2d4d;
+    }
+    body[data-theme="kids"] .freq-pill[aria-current="step"] {
+      background: #d6edff;
+      border-color: #0b84d8;
+      box-shadow: 0 0 0 2px rgb(11 132 216 / .18);
+    }
+    body[data-theme="kids"] .freq-pill.is-done {
+      background: #e1faec;
+      border-color: #34d399;
+    }
+    body[data-theme="kids"] .puretone-readout {
+      background: #f2f9ff;
+      border: 2px solid #9fd3fa;
+    }
+    body[data-theme="kids"] .btn-heard {
+      border-radius: 18px;
+      border: 2.5px solid #10b981;
+      background: #d6fae6;
+      color: #065f46;
+      box-shadow: 0 5px 0 #10b981;
+    }
+    body[data-theme="kids"] .btn-heard:not(:disabled):hover {
+      background: #bbf7d8;
+      border-color: #059669;
+    }
+    body[data-theme="kids"] .btn-not-heard {
+      border-radius: 18px;
+      border: 2.5px solid #fb7185;
+      background: #ffe3eb;
+      color: #9f1239;
+      box-shadow: 0 5px 0 #e11d48;
+    }
+    body[data-theme="kids"] .btn-not-heard:not(:disabled):hover {
+      background: #ffccd9;
+      border-color: #e11d48;
+    }
+    body[data-theme="kids"] .noise-bar {
+      background: #f6f2ff;
+      border: 2px solid #cbb8ff;
+      border-radius: 16px;
+    }
+    body[data-theme="kids"] .noise-env-btn {
+      background: #ffffff;
+      border-color: #cbb8ff;
+    }
+    body[data-theme="kids"] .noise-env-btn[aria-pressed="true"] {
+      background: #7b4ce2;
+      border-color: #6d28d9;
+      color: #ffffff;
+    }
+    body[data-theme="kids"] .noise-env-btn[aria-pressed="true"] small { color: #efe7ff; }
+    body[data-theme="kids"] .snr-chips button[aria-pressed="true"] {
+      background: #0b84d8;
+      border-color: #0b84d8;
+      color: #ffffff;
+    }
+    body[data-theme="kids"] .snr-badge {
+      background: #e3f4ff;
+      border-color: #7cc4ff;
+      color: #07599e;
+    }
+    body[data-theme="kids"] .prompt-banner {
+      background: #f2f9ff;
+      border: 2px solid #a6d8ff;
+      border-radius: 16px;
+    }
+    body[data-theme="kids"] .prompt-banner strong { color: #d97706; }
+    body[data-theme="kids"] .prompt-scenario {
+      background: #efe8ff;
+      border-color: #c4b5fd;
+      color: #5b21b6;
+    }
+    body[data-theme="kids"] .dual-clip-pill,
+    body[data-theme="kids"] .trial-progress,
+    body[data-theme="kids"] .cue-card {
+      background: #f6faff;
+      border-color: #bfe0fc;
+      color: var(--text);
+    }
+    body[data-theme="kids"] .cue-pitch-svg {
+      background: #ffffff;
+      border: 1px solid #cce5ff;
+    }
+    body[data-theme="kids"] .feedback-box {
+      border-radius: 18px;
+      border-width: 2px;
+      background: #f5f9ff;
+      color: var(--text);
+    }
+    body[data-theme="kids"] .feedback-box.is-pass {
+      background: #dcfce7;
+      border-color: #22c55e;
+      color: #14532d;
+      animation: kidsBounce .45s ease;
+    }
+    body[data-theme="kids"] .feedback-box.is-miss {
+      background: #ffe4ea;
+      border-color: #fb7185;
+      color: #881337;
+    }
+    body[data-theme="kids"] .kpi-card,
+    body[data-theme="kids"] .chart-box,
+    body[data-theme="kids"] .ling-cell,
+    body[data-theme="kids"] .history-item,
+    body[data-theme="kids"] .history-empty {
+      background: #ffffff;
+      border-color: #bae0ff;
+      color: var(--text);
+    }
+    body[data-theme="kids"] .kpi-card dd { color: #0b6ec4; }
+    body[data-theme="kids"] .ling-cell.is-pass { background: #dcfce7; border-color: #22c55e; color: #166534; }
+    body[data-theme="kids"] .ling-cell.is-miss { background: #ffe4e6; border-color: #fb7185; color: #9f1239; }
+    body[data-theme="kids"] .clinical-box {
+      background: #fffbeb;
+      border: 2px solid #fcd34d;
+    }
+    body[data-theme="kids"] .ear-stat,
+    body[data-theme="kids"] .clinical-sounds {
+      background: #ffffff;
+      border-color: #fde68a;
+      color: var(--text);
+    }
+    body[data-theme="kids"] .ear-stat.is-left span { color: #0284c7; }
+    body[data-theme="kids"] .ear-stat.is-right span { color: #e11d48; }
+    body[data-theme="kids"] .rx-row {
+      background: #ffffff;
+      border-color: #9bd6ff;
+    }
+    body[data-theme="kids"] .rx-btn {
+      background: #0b84d8;
+      border-color: #0b84d8;
+      color: #ffffff;
+    }
+    body[data-theme="kids"] .history-item.is-pass { background: #f0fdf4; border-inline-start: 4px solid #22c55e; }
+    body[data-theme="kids"] .history-item.is-miss { background: #fff1f2; border-inline-start: 4px solid #fb7185; }
+    body[data-theme="kids"] .summary-tile {
+      border-radius: 18px;
+      border: 2px solid #9bd6ff;
+      background: #ffffff;
+      box-shadow: 0 4px 0 #bfe2fe;
+    }
+    body[data-theme="kids"] .summary-tile.is-current {
+      border-color: #ff9f1c;
+      background: #fff9e6;
+      box-shadow: 0 4px 0 #f4b740;
+    }
+    body[data-theme="kids"] .summary-tile-val { color: #0b84d8; }
+    body[data-theme="kids"] .trial-progress-track,
+    body[data-theme="kids"] .bar-track,
+    body[data-theme="kids"] .summary-tile-bar {
+      background: #dbeeff;
+    }
+
+    /* 儿童趣味游戏化大舞台：居中沉浸式 + HUD 经验/连击 + 冒险路线图 + 家长报告抽屉 */
+    .kids-hud[hidden],
+    .kids-report-toggle[hidden] { display: none; }
+    .kids-hud {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px 14px;
+      padding: 10px 16px;
+      border-radius: 20px;
+      border: 2.5px solid #ffd166;
+      background: linear-gradient(110deg, #fffdf0, #e9f7ff);
+      box-shadow: 0 6px 0 #f4c95d, 0 12px 24px rgb(35 120 190 / .12);
+    }
+    .kids-hud-left {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px 14px;
+    }
+    .kids-level-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #ff9f1c, #ff6b57);
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 800;
+      box-shadow: 0 3px 0 #d9483b;
+    }
+    .kids-exp-wrap {
+      display: grid;
+      gap: 4px;
+      min-width: 170px;
+    }
+    .kids-exp-wrap small { font-size: 11.5px; font-weight: 700; color: #3d5a80; }
+    .kids-exp-track {
+      height: 10px;
+      border-radius: 999px;
+      background: #dbeeff;
+      border: 1.5px solid #9bd6ff;
+      overflow: hidden;
+    }
+    .kids-exp-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, #34d399, #fbbf24, #ff6b57);
+      transition: width .35s ease;
+    }
+    .kids-combo-pill {
+      padding: 4px 12px;
+      border-radius: 999px;
+      border: 2px solid #fb7185;
+      background: #ffe4ec;
+      color: #be123c;
+      font-size: 13px;
+      font-weight: 800;
+      animation: kidsBounce .5s ease;
+    }
+    .kids-hud-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .kids-hud-btn {
+      min-height: 34px;
+      padding: 4px 13px;
+      border-radius: 999px;
+      border: 2px solid #60b6ff;
+      background: #ffffff;
+      color: #1b2d4d;
+      font-size: 12.5px;
+      font-weight: 700;
+      box-shadow: 0 3px 0 #9bd6ff;
+    }
+    .kids-hud-btn.is-report {
+      border-color: #8b5cf6;
+      background: #f3ecff;
+      color: #5b21b6;
+      box-shadow: 0 3px 0 #c4b5fd;
+    }
+    .kids-hud-btn:not(:disabled):hover {
+      background: #e8f5ff;
+      border-color: #0b84d8;
+    }
+    .kids-hud-btn.is-report:not(:disabled):hover {
+      background: #e5d8ff;
+      border-color: #7c3aed;
+    }
+
+    body[data-theme="kids"] .module-nav {
+      position: relative;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: clamp(8px, 1.5vw, 16px);
+    }
+    body[data-theme="kids"] .module-nav::before {
+      content: "";
+      position: absolute;
+      left: 6%;
+      right: 6%;
+      top: 50%;
+      height: 4px;
+      border-top: 4px dashed #f6c453;
+      z-index: 0;
+      pointer-events: none;
+    }
+    .kids-route-icon { display: none; }
+    body[data-theme="kids"] .module-card {
+      position: relative;
+      z-index: 1;
+      min-width: 0;
+      min-height: 75px;
+      padding: 8px clamp(8px, 1.15vw, 13px);
+      grid-template-columns: auto minmax(0, 1fr);
+      grid-template-areas: "icon status" "icon title";
+      align-items: center;
+      align-content: center;
+      gap: 4px 9px;
+      border-radius: 16px;
+    }
+    body[data-theme="kids"] .kids-route-icon {
+      display: grid;
+      place-items: center;
+      grid-area: icon;
+      align-self: stretch;
+      width: clamp(34px, 4vw, 48px);
+      min-height: 39px;
+      border-radius: 10px;
+      background: #e0f2fd;
+    }
+    body[data-theme="kids"] .kids-route-icon svg { width: 100%; height: auto; display: block; }
+    body[data-theme="kids"] .module-card[aria-selected="true"] .kids-route-icon { background: #ffedbb; }
+    body[data-theme="kids"] .module-card-top { grid-area: status; gap: 4px; }
+    body[data-theme="kids"] .module-tag { white-space: nowrap; padding: 1px 6px; }
+    body[data-theme="kids"] .module-stat { white-space: nowrap; font-size: 11px; }
+    body[data-theme="kids"] .module-title { grid-area: title; line-height: 1.25; }
+    body[data-theme="kids"] .module-desc { display: none; }
+    body[data-theme="kids"] .aud-workspace {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    body[data-theme="kids"]:not(.is-kids-report-open) .report-panel,
+    body[data-theme="kids"] .summary-strip {
+      display: none;
+    }
+    body[data-theme="kids"].is-kids-report-open .report-panel {
+      display: flex;
+      position: fixed;
+      inset: 0 0 0 auto;
+      width: min(690px, 100vw);
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      z-index: 95;
+      border-radius: 20px 0 0 20px;
+      border: 2px solid #72c4ff;
+      box-shadow: 0 28px 72px rgb(15 45 90 / .36);
+    }
+    .kids-report-backdrop[hidden] { display: none; }
+    .kids-report-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 90;
+      background: rgb(15 35 68 / .48);
+      backdrop-filter: blur(6px);
+    }
+    .report-panel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    /* 粒子庆祝动效 */
+    @keyframes kidsParticleFly {
+      0% { transform: translate(0, 0) scale(.6) rotate(0deg); opacity: 1; }
+      100% { transform: translate(var(--tx, 0px), var(--ty, -70px)) scale(1.2) rotate(var(--rot, 160deg)); opacity: 0; }
+    }
+    .kids-burst-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 120;
+      overflow: hidden;
+    }
+    .kids-particle {
+      position: fixed;
+      font-size: 20px;
+      line-height: 1;
+      animation: kidsParticleFly .85s cubic-bezier(.22, .61, .36, 1) forwards;
+    }
+    .kids-clear-trophy {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 12px 16px;
+      border-radius: 18px;
+      border: 2.5px solid #fbbf24;
+      background: linear-gradient(135deg, #fffbe6, #fff2c2);
+    }
+    .kids-clear-trophy svg { width: 54px; height: 54px; flex: none; }
+    .kids-trophy {
+      width: min(460px, calc(100% - 24px));
+      border: 2px solid #f1b64e;
+      border-radius: 24px;
+      padding: 18px;
+      background: #fffdf5;
+      color: #42250b;
+      box-shadow: 0 16px 60px rgb(82 53 10 / .28);
+    }
+    .kids-trophy::backdrop { background: rgb(12 36 69 / .55); }
+    .kids-trophy .play-deck-left { margin-top: 14px; }
+    .kids-trophy [hidden] { display: none; }
+    .kids-trophy p { color: #734912; margin-top: 6px; }
+    @media (prefers-reduced-motion: reduce) {
+      .kids-particle { animation: none; display: none; }
+      body[data-theme="kids"] :is(.kids-combo-pill, .btn-primary-play.is-playing, .choice-card.is-correct, .feedback-box.is-pass, .wave-indicator i) {
+        animation: none;
+      }
+    }
+
+    /* 刷新换题与听力图放大分析控件及弹窗 */
+    .btn-refresh-trials, .btn-zoom-chart {
+      min-height: 30px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 650;
+      white-space: nowrap;
+    }
+    .btn-refresh-trials {
+      color: #a8f3ff;
+      border-color: rgb(89 234 255 / .45);
+      background: rgb(18 48 80 / .85);
+    }
+    .btn-zoom-chart {
+      color: #d7f7ff;
+      border-color: rgb(89 234 255 / .5);
+      background: rgb(18 52 88 / .88);
+    }
+    body[data-theme="kids"] .btn-refresh-trials,
+    body[data-theme="kids"] .btn-zoom-chart {
+      color: #0b5ea8;
+      border: 1.5px solid #72c4ff;
+      background: #e8f5ff;
+    }
+    body[data-theme="kids"] .btn-refresh-trials:not(:disabled):hover,
+    body[data-theme="kids"] .btn-zoom-chart:not(:disabled):hover {
+      background: #d5edff;
+      border-color: #0b84d8;
+    }
+    .chart-title-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .chart-box .report-svg.is-zoomable { cursor: zoom-in; }
+
+    .aud-modal-backdrop:not([open]) { display: none; }
+    .aud-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      display: grid;
+      place-items: center;
+      padding: clamp(12px, 2.2vw, 26px);
+      margin: 0;
+      width: 100%;
+      height: 100%;
+      max-width: none;
+      max-height: none;
+      border: 0;
+      background: rgb(4 10 24 / .78);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+    body[data-theme="kids"] .aud-modal-backdrop {
+      background: rgb(20 48 86 / .52);
+    }
+    .aud-modal-card {
+      width: min(1080px, 100%);
+      max-height: 92vh;
+      overflow-y: auto;
+      display: grid;
+      gap: 14px;
+      padding: clamp(16px, 2vw, 24px);
+      border-radius: 18px;
+      border: 2px solid var(--cyan);
+      background: var(--surface);
+      color: var(--text);
+      box-shadow: 0 26px 70px rgb(0 4 18 / .72);
+    }
+    .aud-modal-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .aud-modal-head h2 { font-size: 18px; color: var(--cyan); }
+    .aud-modal-close {
+      min-height: 32px;
+      padding: 4px 12px;
+      font-size: 12.5px;
+      border-radius: 999px;
+      border-color: rgb(255 142 164 / .55);
+      color: var(--attention);
+      background: rgb(255 142 164 / .12);
+    }
+    .aud-zoom-svg {
+      width: 100%;
+      height: auto;
+      display: block;
+      border-radius: 12px;
+    }
+    .aud-freq-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+      font-variant-numeric: tabular-nums;
+    }
+    .aud-freq-table th, .aud-freq-table td {
+      padding: 7px 10px;
+      border: 1px solid var(--line-soft);
+      text-align: center;
+    }
+    .aud-freq-table th {
+      background: var(--surface-raised);
+      color: var(--cyan);
+      font-weight: 700;
+    }
+    #audiogram-modal-body { display: grid; gap: 12px; min-width: 0; }
+    .aud-reference-note { color: var(--muted); font-size: 13px; }
+    .aud-zoom-plot, .aud-freq-scroll { overflow: auto; }
+    .aud-zoom-svg { min-width: 480px; }
+    .aud-freq-table { min-width: 470px; }
+    .aud-freq-table caption {
+      text-align: left;
+      font-weight: 700;
+      margin-block: 0 8px;
+    }
+    .aud-band-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 16px;
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      font-size: 12px;
+    }
+    .aud-band-legend li { display: inline-flex; align-items: center; gap: 6px; }
+    .aud-band-legend i { width: 10px; height: 10px; border-radius: 50%; }
+    .aud-band-section {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 235px), 1fr));
+      gap: 10px;
+    }
+    .aud-band-card {
+      display: grid;
+      gap: 6px;
+      padding: 10px;
+      border: 1px solid var(--line-soft);
+      border-radius: 10px;
+      font-size: 13px;
+    }
+    .aud-band-card small { color: var(--muted); }
     main {
       max-width: 1580px;
       margin: auto;
@@ -563,12 +1389,7 @@
       border-color: var(--amber);
       background: #2f385c;
     }
-    body[data-theme="kids"] .choice-card {
-      min-height: 126px;
-      border-radius: 20px;
-      border-width: 2px;
-      padding: 16px 18px;
-    }
+
     .wave-indicator {
       display: inline-flex;
       align-items: center;
@@ -646,11 +1467,13 @@
       background: rgb(24 62 96 / .85);
     }
     .choice-card.is-correct {
+      opacity: 1;
       border-color: var(--success);
       background: linear-gradient(145deg, rgb(26 78 58 / .72), rgb(14 36 32 / .85));
       box-shadow: 0 0 18px rgb(127 240 173 / .22);
     }
     .choice-card.is-wrong {
+      opacity: 1;
       border-color: var(--attention);
       background: linear-gradient(145deg, rgb(88 32 50 / .72), rgb(38 18 28 / .85));
     }
@@ -666,10 +1489,8 @@
       border: 1px solid var(--line-soft);
     }
     .choice-icon { width: 54px; height: 54px; flex: none; }
-    body[data-theme="kids"] .choice-icon { width: 64px; height: 64px; }
     .choice-body { min-width: 0; display: grid; gap: 3px; }
     .choice-label { font-size: 18px; font-weight: 700; color: #ffffff; overflow-wrap: anywhere; }
-    body[data-theme="kids"] .choice-label { font-size: 20px; }
     .choice-sub { font-size: 13px; color: var(--muted); }
 
     /* 即时反馈与声学线索展开 */
@@ -943,6 +1764,184 @@
       .bar-metrics.is-compact-grid { grid-template-columns: minmax(0, 1fr); }
       .ling-matrix { grid-template-columns: repeat(4, minmax(0, 1fr)); }
     }
+
+    body[data-theme="kids"] main {
+      max-width: 1160px;
+      min-height: 0;
+      grid-template-rows: none;
+      align-items: start;
+      gap: clamp(10px, 1.4vw, 16px);
+      padding: clamp(10px, 1.8vw, 24px);
+    }
+    body[data-theme="kids"] .hero-head { align-items: center; gap: 8px; }
+    body[data-theme="kids"] .star-counter {
+      min-height: 32px;
+      padding: 4px 9px;
+      font-size: 12px;
+      white-space: nowrap;
+    }
+    body[data-theme="kids"] .star-counter svg { width: 16px; height: 16px; }
+    body[data-theme="kids"] .kids-hud {
+      padding: 8px 10px;
+      gap: 8px 10px;
+      border-radius: 16px;
+    }
+    body[data-theme="kids"] .kids-hud-left, body[data-theme="kids"] .kids-hud-actions { gap: 6px; }
+    body[data-theme="kids"] .kids-exp-wrap { min-width: 80px; }
+    body[data-theme="kids"] .kids-hud-btn { min-height: 36px; }
+    body[data-theme="kids"] .stage-panel {
+      gap: 12px;
+      padding: clamp(12px, 1.65vw, 20px);
+      border-color: #89cfc5;
+      box-shadow: 0 8px 0 #cceee8, 0 16px 36px rgb(38 114 97 / .14);
+    }
+    .kids-stage-tools {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 5px;
+    }
+    .kids-stage-options summary {
+      cursor: pointer;
+      width: fit-content;
+      padding: 6px 8px;
+      color: #31546f;
+      font-size: 12px;
+      font-weight: 650;
+      border-radius: 9px;
+    }
+    .kids-stage-options summary:hover { background: #edf7fe; }
+    .kids-stage-options summary:focus-visible { outline: 2px solid var(--cyan); }
+    .kids-stage-options[open] { flex-basis: 100%; }
+    .kids-stage-options .stage-controls { padding: 4px 8px 7px; }
+    body[data-theme="kids"] .kids-quest-banner {
+      min-width: 0;
+      background: linear-gradient(100deg, #fff3c8, #e6faf5 78%);
+      border: 1px solid #e9c367;
+      padding: 6px 12px;
+      gap: 6px;
+    }
+    body[data-theme="kids"] .kids-quest-left { min-width: 0; }
+    body[data-theme="kids"] .kids-quest-left svg { width: 39px; height: 39px; flex: none; }
+    body[data-theme="kids"] .kids-star-slots { gap: 2px; padding: 3px 8px; }
+    body[data-theme="kids"] .stage-panel > .play-deck {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 8px 12px;
+      padding: 10px 12px;
+    }
+    body[data-theme="kids"] .stage-panel > .play-deck .trial-meta { justify-content: flex-end; }
+    body[data-theme="kids"] .choice-grid {
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 178px), 1fr));
+      gap: 10px;
+    }
+    body[data-theme="kids"] .choice-card {
+      min-width: 0;
+      min-height: 108px;
+      padding: 12px 10px;
+      gap: 8px;
+    }
+    body[data-theme="kids"] .choice-icon { width: clamp(35px, 5vw, 58px); height: clamp(35px, 5vw, 58px); }
+    body[data-theme="kids"] .choice-body { min-width: 0; overflow-wrap: anywhere; }
+    body[data-theme="kids"] .choice-label { font-size: clamp(16px, 1.8vw, 22px); }
+
+    @media (min-width: 1000px) {
+      body[data-theme="kids"] main { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); }
+      body[data-theme="kids"] .top-bar,
+      body[data-theme="kids"] .module-nav,
+      body[data-theme="kids"] .aud-workspace { grid-column: 1 / -1; }
+      body[data-theme="kids"] .hero-head { align-self: center; justify-content: flex-start; }
+      body[data-theme="kids"] .kids-hud { grid-column: 2; }
+    }
+    @media (max-width: 790px) {
+      body[data-theme="kids"] .module-nav { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      body[data-theme="kids"] .module-nav::before { display: none; }
+      body[data-theme="kids"] .module-card { min-height: 60px; }
+      body[data-theme="kids"] .stage-panel > .play-deck { grid-template-columns: minmax(0, 1fr); }
+      body[data-theme="kids"] .stage-panel > .play-deck .trial-meta { justify-content: flex-start; }
+    }
+    @media (max-width: 540px) {
+      body[data-theme="kids"] .top-bar { gap: 6px; }
+      body[data-theme="kids"] .platform-nav-item { padding-inline: 11px; }
+      body[data-theme="kids"] .global-settings { gap: 5px; }
+      body[data-theme="kids"] .global-settings button { padding-inline: 8px; }
+      body[data-theme="kids"] .kids-hud {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: center;
+      }
+      body[data-theme="kids"] .kids-hud-left { display: grid; justify-items: start; gap: 2px; }
+      body[data-theme="kids"] .kids-level-pill { padding-inline: 7px; font-size: 11px; }
+      body[data-theme="kids"] .kids-exp-wrap {
+        display: grid;
+        grid-template-columns: auto minmax(32px, 1fr);
+        align-items: center;
+        width: min(116px, 100%);
+        gap: 4px;
+      }
+      body[data-theme="kids"] .kids-exp-wrap small { white-space: nowrap; }
+      body[data-theme="kids"] .kids-hud-btn { padding-inline: 8px; font-size: 11px; }
+      body[data-theme="kids"] .module-title { font-size: 14px; }
+      body[data-theme="kids"] .stage-header { gap: 6px; padding-bottom: 6px; }
+      body[data-theme="kids"] .subtabs button { padding-inline: 8px; min-height: 32px; }
+      body[data-theme="kids"] .stage-controls { gap: 5px; }
+      body[data-theme="kids"] .kids-quest-banner { flex-wrap: nowrap; }
+      body[data-theme="kids"] .kids-star-slots { flex: none; }
+      body[data-theme="kids"] .kids-star-dot { font-size: 12px; }
+      body[data-theme="kids"] .choice-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      body[data-theme="kids"] .choice-card {
+        display: grid;
+        justify-items: center;
+        align-content: center;
+        gap: 3px;
+        text-align: center;
+        padding: 8px;
+      }
+      body[data-theme="kids"] .choice-sub { font-size: 11px; }
+      body[data-theme="kids"] .stage-panel > .play-deck .play-deck-left {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 6px;
+      }
+      body[data-theme="kids"] .stage-panel > .play-deck .wave-indicator { display: none; }
+      body[data-theme="kids"] .stage-panel > .play-deck .rate-seg { grid-column: 1 / -1; justify-self: start; }
+      body[data-theme="kids"] .stage-panel > .play-deck .btn-primary-play { padding-inline: 8px; }
+      body[data-theme="kids"] .puretone-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      body[data-theme="kids"] .puretone-actions button { padding-inline: 8px; }
+      body[data-theme="kids"] .noise-env-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
+      body[data-theme="kids"] .noise-env-btn { flex-direction: column; text-align: center; padding: 6px 3px; gap: 3px; }
+      body[data-theme="kids"] .noise-env-btn strong { font-size: 11px; }
+      body[data-theme="kids"] .noise-env-btn small { display: none; }
+      body[data-theme="kids"] .trial-progress-top { align-items: flex-start; }
+      body[data-theme="kids"] .trial-progress-top span:nth-child(2) { display: none; }
+    }
+    @media (max-width: 360px) {
+      body[data-theme="kids"] main { gap: 8px; }
+      body[data-theme="kids"] .global-settings { width: 100%; flex-wrap: nowrap; }
+      body[data-theme="kids"] .global-settings .seg-group { flex: 1; min-width: 0; }
+      body[data-theme="kids"] .global-settings button {
+        flex: 1;
+        padding-inline: 3px;
+        font-size: 11px;
+        white-space: nowrap;
+      }
+      body[data-theme="kids"] .module-card { gap: 4px 6px; }
+      body[data-theme="kids"] .module-tag { padding-inline: 4px; font-size: 10px; }
+      body[data-theme="kids"] .module-stat { font-size: 10px; }
+      body[data-theme="kids"] .stage-panel { padding: 10px; gap: 9px; }
+      body[data-theme="kids"] .subtabs { gap: 4px; }
+      body[data-theme="kids"] .subtabs button { padding-inline: 6px; font-size: 12px; }
+      body[data-theme="kids"] .pool-progress-label {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+      }
+      body[data-theme="kids"] .kids-star-slots { display: none; }
+      body[data-theme="kids"] .trial-meta .trial-badge { font-size: 11px; }
+    }
   </style>
 </head>
 <body data-theme="standard">
@@ -970,32 +1969,53 @@
       </div>
       <div class="star-counter" id="star-counter" hidden>
         <span id="star-icon-slot"></span>
-        <span>已集齐 <strong id="star-count">0</strong> 颗小星星</span>
+        <span>星星 <strong id="star-count">0</strong></span>
+      </div>
+    </div>
+
+    <div class="kids-hud" id="kids-hud" hidden>
+      <div class="kids-hud-left">
+        <span class="kids-level-pill" id="kids-level-badge">Lv.1 萌芽小耳朵</span>
+        <div class="kids-exp-wrap">
+          <small id="kids-exp-text">经验值 0 / 5 ★（距下一级还差 5 ★）</small>
+          <div class="kids-exp-track" aria-hidden="true"><div class="kids-exp-fill" id="kids-exp-fill"></div></div>
+        </div>
+        <span class="kids-combo-pill" id="kids-combo-badge" hidden>🔥 2 连击！</span>
+      </div>
+      <div class="kids-hud-actions">
+        <button type="button" class="kids-hud-btn" id="btn-kids-sfx" aria-pressed="true">🔊 游戏音效开</button>
+        <button type="button" class="kids-hud-btn is-report" id="btn-kids-report" aria-controls="report-panel" aria-expanded="false">家长 / 老师报告</button>
       </div>
     </div>
 
     <section class="module-nav" role="tablist" aria-label="测听评估四大模块">
       <button type="button" class="module-card" role="tab" data-module="m1" aria-selected="true">
+        <span class="kids-route-icon" aria-hidden="true"></span>
         <span class="module-card-top"><span class="module-tag">模块 1</span><span class="module-stat" data-stat="m1">未开始</span></span>
         <span class="module-title">基础听觉检测</span>
         <span class="module-desc">纯音测听筛查与林氏七音（/a i u m n sh s/）</span>
       </button>
       <button type="button" class="module-card" role="tab" data-module="m2" aria-selected="false">
+        <span class="kids-route-icon" aria-hidden="true"></span>
         <span class="module-card-top"><span class="module-tag">模块 2</span><span class="module-stat" data-stat="m2">未开始</span></span>
         <span class="module-title">基础言语测听（安静）</span>
         <span class="module-desc">普通话声调、单字、词语与日常短句辨听</span>
       </button>
       <button type="button" class="module-card" role="tab" data-module="m3" aria-selected="false">
+        <span class="kids-route-icon" aria-hidden="true"></span>
         <span class="module-card-top"><span class="module-tag">模块 3</span><span class="module-stat" data-stat="m3">未开始</span></span>
         <span class="module-title">噪声与多说话人测听</span>
         <span class="module-desc">稳态、嘈杂环境与多人干扰下的 SNR / SRT 评估</span>
       </button>
       <button type="button" class="module-card" role="tab" data-module="m4" aria-selected="false">
+        <span class="kids-route-icon" aria-hidden="true"></span>
         <span class="module-card-top"><span class="module-tag">模块 4</span><span class="module-stat" data-stat="m4">未开始</span></span>
         <span class="module-title">副语言与语用测听</span>
         <span class="module-desc">情绪、焦点重音、言外之意、句调断句、听声辨人与发声态</span>
       </button>
     </section>
+
+    <div class="kids-report-backdrop" id="kids-report-backdrop" hidden></div>
 
     <div class="aud-workspace">
       <section class="panel stage-panel" id="stage-panel" aria-live="polite"></section>
@@ -1004,5 +2024,27 @@
 
     <section class="summary-strip" id="summary-strip" aria-label="听觉评估综合总览"></section>
   </main>
+
+  <dialog class="aud-modal-backdrop" id="audiogram-modal" aria-labelledby="aud-modal-title">
+    <div class="aud-modal-card">
+      <div class="aud-modal-head">
+        <h2 id="aud-modal-title">纯音参考听力图 · 高清放大分析（250–8000 Hz）</h2>
+        <button type="button" class="aud-modal-close" id="btn-close-audiogram-modal" autofocus>关闭</button>
+      </div>
+      <div id="audiogram-modal-body"></div>
+    </div>
+  </dialog>
+  <dialog class="kids-trophy" id="kids-trophy" aria-labelledby="kids-trophy-title">
+    <div class="kids-clear-trophy">
+      <span id="kids-trophy-icon" aria-hidden="true"></span>
+      <div><h2 id="kids-trophy-title">挑战完成！</h2><p></p></div>
+    </div>
+    <div class="play-deck-left">
+      <button type="button" class="btn-next-action" data-replay-quest>换新题再玩一局</button>
+      <button type="button" class="btn-secondary" data-next-quest>挑战下一关</button>
+      <form method="dialog"><button type="submit" class="btn-secondary">返回结果</button></form>
+    </div>
+  </dialog>
+  <div class="kids-burst-layer" id="kids-burst-layer" aria-hidden="true"></div>
 </body>
 </html>

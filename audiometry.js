@@ -7,6 +7,9 @@
   const starCounterEl = document.getElementById("star-counter");
   const starIconSlot = document.getElementById("star-icon-slot");
   const starCountEl = document.getElementById("star-count");
+  const audiogramModal = document.getElementById("audiogram-modal");
+  const kidsTrophy = document.getElementById("kids-trophy");
+  const kidsReportButton = document.getElementById("btn-kids-report");
   starIconSlot.innerHTML = audiometryIconSvg("star", "aud-star");
 
   const state = {
@@ -18,7 +21,7 @@
     stars: 0,
     isPlaying: false,
     lastPitchPoints: [],
-    lastCueText: "",
+    pitchTrial: null,
     // Module 1
     m1Sub: "puretone", // puretone | ling7
     pureTone: {
@@ -86,8 +89,80 @@
       prosody: null,
       talker: null,
       voicequality: null
-    }
+    },
+    // 不重复题池与轮次
+    seenPools: {},
+    roundCounts: {},
+    // 儿童游戏化
+    combo: 0,
+    bestCombo: 0,
+    kidsSfxEnabled: true,
+    kidsReportOpen: false,
+    kidsSettingsOpen: new Set()
   };
+
+  const ASSET_VERSION = "20261204-1";
+
+  const STANDARD_MOD_META = {
+    m1: ["模块 1", "基础听觉检测", "纯音测听筛查与林氏七音（/a i u m n sh s/）"],
+    m2: ["模块 2", "基础言语测听（安静）", "普通话声调、单字、词语与日常短句辨听"],
+    m3: ["模块 3", "噪声与多说话人测听", "稳态、嘈杂环境与多人干扰下的 SNR / SRT 评估"],
+    m4: ["模块 4", "副语言与语用测听", "情绪、焦点重音、言外之意、句调断句、听声辨人与发声态"]
+  };
+  const KIDS_MOD_META = {
+    m1: ["第 1 关", "声音捕捉", "ling-i"],
+    m2: ["第 2 关", "拼音小火车", "focus-how"],
+    m3: ["第 3 关", "街头找声音", "env-cafe"],
+    m4: ["第 4 关", "心情猜猜乐", "emo-happy"]
+  };
+
+  function isKids() {
+    return state.themeMode === "kids";
+  }
+
+  function kidsQuestBannerHtml(title, subtitle, doneCount = 0, totalCount = 5) {
+    if (!isKids()) return "";
+    const slots = Math.max(4, Math.min(8, totalCount));
+    const lit = Math.min(slots, Math.max(0, doneCount));
+    const dots = Array.from({length: slots}, (_, i) =>
+      `<span class="kids-star-dot ${i < lit ? "is-lit" : ""}" aria-hidden="true">${i < lit ? "★" : "☆"}</span>`
+    ).join("");
+    return `
+      <div class="kids-quest-banner">
+        <div class="kids-quest-left">
+          ${audiometryIconSvg(KIDS_MOD_META[state.activeModule][2])}
+          <div>
+            <strong>${title}</strong>
+            <small>${subtitle}</small>
+          </div>
+        </div>
+        ${state.feedbackMode === "practice" ? `<div class="kids-star-slots" aria-label="本关闯关集星进度">
+          ${dots}
+        </div>` : ""}
+      </div>
+    `;
+  }
+
+  function syncThemeShellText() {
+    const kids = isKids();
+    const h1 = document.querySelector(".hero-head h1");
+    if (h1) {
+      h1.textContent = kids ? "小耳朵听听大冒险" : "面向聋人语音的听觉评估与测听平台";
+    }
+    const meta = kids ? KIDS_MOD_META : STANDARD_MOD_META;
+    for (const card of document.querySelectorAll(".module-card")) {
+      const m = meta[card.dataset.module];
+      if (!m) continue;
+      const tag = card.querySelector(".module-tag");
+      const title = card.querySelector(".module-title");
+      const desc = card.querySelector(".module-desc");
+      if (tag) tag.textContent = m[0];
+      if (title) title.textContent = m[1];
+      if (!kids && desc) desc.textContent = m[2];
+      const routeIcon = card.querySelector(".kids-route-icon");
+      if (kids && routeIcon && !routeIcon.hasChildNodes()) routeIcon.innerHTML = audiometryIconSvg(m[2]);
+    }
+  }
 
   function shuffle(arr) {
     const copy = [...arr];
@@ -99,7 +174,7 @@
   }
 
   function audioUrl(file) {
-    return "./audiometry-audio/" + file + "?v=20261203-2";
+    return "audiometry-audio/" + file + "?v=" + ASSET_VERSION;
   }
 
   function buildLing7Trials() {
@@ -151,27 +226,70 @@
     state.ling7.lastAnswer = null;
   }
 
-  function buildSpeechTrials(sub, afc) {
-    const groups = state.bank.modules.speech[sub] ?? [];
-    const trials = [];
-    const perGroup = sub === "sentences" ? 2 : 2;
-    for (const group of groups) {
-      const picked = shuffle(group.items).slice(0, perGroup);
-      for (const target of picked) {
-        const distractors = shuffle(group.items.filter(item => item.id !== target.id));
-        const options = afc === 2
-          ? shuffle([target, distractors[0]])
-          : shuffle([target, ...distractors.slice(0, 3)]);
-        trials.push({
-          id: `${sub}_${target.id}`,
-          sub,
-          contrast: group.contrast,
-          target,
-          options
-        });
-      }
+  function pickFromPool(poolKey, entries, size, idOf, previousIds) {
+    if (!state.seenPools[poolKey]) state.seenPools[poolKey] = new Set();
+    if (!state.roundCounts[poolKey]) state.roundCounts[poolKey] = 1;
+    let seen = state.seenPools[poolKey];
+    let unseen = entries.filter(e => !seen.has(idOf(e)));
+    if (!unseen.length) {
+      seen = new Set();
+      state.seenPools[poolKey] = seen;
+      state.roundCounts[poolKey] += 1;
+      unseen = entries.slice();
     }
-    return shuffle(trials).slice(0, 8);
+    const preferred = unseen.filter(entry => !previousIds.has(idOf(entry)));
+    const remaining = unseen.filter(entry => previousIds.has(idOf(entry)));
+    return [...shuffle(preferred), ...shuffle(remaining)].slice(0, size);
+  }
+
+  function poolProgressHtml(poolKey, total) {
+    const round = state.roundCounts[poolKey] || 1;
+    const seen = Math.min(total, state.seenPools[poolKey]?.size || 0);
+    return `<span class="trial-badge">第 ${round} 轮 · <span class="pool-progress-label">题库进度 </span>${seen}/${total}</span>`;
+  }
+
+  function poolControls(modKey) {
+    const sub = state[modKey].sub;
+    const total = modKey === "m4" ? state.bank.modules.paralinguistic[sub].length : speechPoolTotal(sub);
+    return `${poolProgressHtml(modKey + ":" + sub, total)}
+      <button type="button" class="btn-refresh-trials" data-fresh-trials>换一组新题 ↻</button>`;
+  }
+
+  function stageSettingsHtml(settings, queueControls = "") {
+    if (!isKids()) return `<div class="stage-controls">${settings}${queueControls}</div>`;
+    return `
+      <div class="kids-stage-tools">
+        ${queueControls}
+        <details class="kids-stage-options"${state.kidsSettingsOpen.has(state.activeModule) ? " open" : ""}>
+          <summary>练习设置</summary>
+          <div class="stage-controls">${settings}</div>
+        </details>
+      </div>
+    `;
+  }
+
+  function speechPoolTotal(sub) {
+    return (state.bank.modules.speech[sub] ?? []).reduce((n, g) => n + g.items.length, 0);
+  }
+
+  function buildSpeechTrials(sub, afc, poolKey, previousTrials) {
+    const groups = state.bank.modules.speech[sub] ?? [];
+    const entries = groups.flatMap(group => group.items.map(target => ({group, target})));
+    const previousIds = new Set(previousTrials.filter(trial => trial.sub === sub).map(trial => trial.target.id));
+    const picked = pickFromPool(poolKey, entries, 8, e => e.target.id, previousIds);
+    return picked.map(({group, target}) => {
+      const distractors = shuffle(group.items.filter(item => item.id !== target.id));
+      const options = afc === 2
+        ? shuffle([target, distractors[0]])
+        : shuffle([target, ...distractors.slice(0, 3)]);
+      return {
+        id: `${sub}_${target.id}`,
+        sub,
+        contrast: group.contrast,
+        target,
+        options
+      };
+    });
   }
 
   function saveSubSession(modKey) {
@@ -202,7 +320,7 @@
       Object.assign(state.m2, existing);
       return;
     }
-    state.m2.trials = buildSpeechTrials(state.m2.sub, state.m2.afc);
+    state.m2.trials = buildSpeechTrials(state.m2.sub, state.m2.afc, "m2:" + state.m2.sub, state.m2.trials);
     state.m2.cursor = 0;
     state.m2.results = [];
     state.m2.finished = false;
@@ -211,7 +329,7 @@
   }
 
   function resetM3() {
-    state.m3.trials = buildSpeechTrials(state.m3.sub, state.m3.afc);
+    state.m3.trials = buildSpeechTrials(state.m3.sub, state.m3.afc, "m3:" + state.m3.sub, state.m3.trials);
     state.m3.cursor = 0;
     state.m3.results = [];
     state.m3.finished = false;
@@ -221,11 +339,17 @@
     state.m3.reversals = [];
   }
 
+  function m4RoundSize(sub, total) {
+    return Math.min(sub === "pragmatics" ? 8 : 6, total);
+  }
+
   function buildM4Trials() {
     const sub = state.m4.sub;
     const raw = state.bank.modules.paralinguistic[sub] ?? [];
     const fixed2Sub = sub === "pragmatics" || sub === "prosody";
-    return shuffle(raw).map(item => {
+    const previousIds = new Set(state.m4.trials.filter(trial => trial.sub === sub).map(trial => trial.id));
+    const picked = pickFromPool("m4:" + sub, raw, m4RoundSize(sub, raw.length), item => item.id, previousIds);
+    return picked.map(item => {
       const targetOpt = item.options.find(opt => opt.value === item.target);
       const others = shuffle(item.options.filter(opt => opt.value !== item.target));
       const afc = fixed2Sub || item.options.length <= 2 ? 2 : state.m4.afc;
@@ -241,8 +365,8 @@
     const fixed2 = state.m4.sub === "pragmatics" || state.m4.sub === "prosody";
     if (existing && (fixed2 || existing.afc === state.m4.afc)) {
       Object.assign(state.m4, existing);
-      state.lastPitchPoints = [];
-      state.lastCueText = "";
+      state.pitchTrial = existing.lastAnswer?.trial ?? null;
+      state.lastPitchPoints = existing.lastAnswer?.pitchPoints ?? [];
       return;
     }
     state.m4.trials = buildM4Trials();
@@ -251,7 +375,7 @@
     state.m4.finished = false;
     state.m4.lastAnswer = null;
     state.lastPitchPoints = [];
-    state.lastCueText = "";
+    state.pitchTrial = null;
     saveSubSession("m4");
   }
 
@@ -280,6 +404,148 @@
       starCountEl.textContent = String(state.stars);
     }
     starCounterEl.hidden = state.themeMode !== "kids" && state.stars === 0;
+  }
+
+  // --- 儿童游戏化：等级 / 连击 / 音效 / 粒子 ---
+  const KIDS_LEVELS = ["萌芽小耳朵", "音符小探险家", "听觉小达人", "超级小耳朵"];
+  const STARS_PER_LEVEL = 5;
+  let sfxCtx = null;
+
+  function kidsLevelInfo() {
+    const idx = Math.min(KIDS_LEVELS.length - 1, Math.floor(state.stars / STARS_PER_LEVEL));
+    const maxed = idx === KIDS_LEVELS.length - 1 && state.stars >= STARS_PER_LEVEL * (KIDS_LEVELS.length - 1);
+    const inLevel = maxed ? STARS_PER_LEVEL : state.stars % STARS_PER_LEVEL;
+    return {level: idx + 1, name: KIDS_LEVELS[idx], inLevel, maxed};
+  }
+
+  function playKidsSfx(kind) {
+    if (!isKids() || !state.kidsSfxEnabled) return;
+    try {
+      sfxCtx = sfxCtx || new (window.AudioContext || window.webkitAudioContext)();
+      if (sfxCtx.state === "suspended") sfxCtx.resume();
+      const notes = kind === "fanfare" ? [523.25, 659.25, 783.99, 1046.5]
+        : kind === "correct" ? [659.25, 880, 1174.66]
+        : [311.13, 233.08];
+      const step = kind === "miss" ? 0.16 : 0.09;
+      const t0 = sfxCtx.currentTime + 0.02;
+      notes.forEach((freq, i) => {
+        const osc = sfxCtx.createOscillator();
+        const gain = sfxCtx.createGain();
+        osc.type = kind === "miss" ? "triangle" : "sine";
+        osc.frequency.setValueAtTime(freq, t0 + i * step);
+        gain.gain.setValueAtTime(0.0001, t0 + i * step);
+        gain.gain.exponentialRampToValueAtTime(kind === "miss" ? 0.07 : 0.09, t0 + i * step + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t0 + i * step + 0.22);
+        osc.connect(gain).connect(sfxCtx.destination);
+        osc.start(t0 + i * step);
+        osc.stop(t0 + i * step + 0.25);
+      });
+    } catch (err) {
+      console.warn("游戏音效不可用", err);
+    }
+  }
+
+  function spawnKidsBurst(anchorEl) {
+    if (!isKids() || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const layer = document.getElementById("kids-burst-layer");
+    if (!layer) return;
+    const rect = (anchorEl || stageEl).getBoundingClientRect();
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + Math.min(rect.height / 2, 160);
+    const glyphs = ["★", "✦", "🎉", "⭐", "✨", "🎈"];
+    const colors = ["#f59e0b", "#ff6b57", "#0b84d8", "#10b981", "#a855f7", "#f43f5e"];
+    for (let i = 0; i < 16; i++) {
+      const p = document.createElement("span");
+      p.className = "kids-particle";
+      p.textContent = glyphs[i % glyphs.length];
+      p.style.left = cx + "px";
+      p.style.top = cy + "px";
+      p.style.color = colors[i % colors.length];
+      const angle = (Math.PI * 2 * i) / 16 + Math.random() * 0.4;
+      const dist = 70 + Math.random() * 90;
+      p.style.setProperty("--tx", Math.cos(angle) * dist + "px");
+      p.style.setProperty("--ty", Math.sin(angle) * dist - 40 + "px");
+      p.style.setProperty("--rot", (Math.random() * 360 - 180) + "deg");
+      layer.append(p);
+      setTimeout(() => p.remove(), 900);
+    }
+  }
+
+  function registerAnswerOutcome(correct) {
+    if (correct) {
+      awardStar(true);
+      state.combo += 1;
+      state.bestCombo = Math.max(state.bestCombo, state.combo);
+      playKidsSfx(state.combo >= 3 && state.combo % 3 === 0 ? "fanfare" : "correct");
+    } else {
+      state.combo = 0;
+      playKidsSfx("miss");
+    }
+  }
+
+  function renderKidsHud() {
+    const hud = document.getElementById("kids-hud");
+    hud.hidden = !isKids();
+    const reportOpen = isKids() && state.kidsReportOpen;
+    document.body.classList.toggle("is-kids-report-open", reportOpen);
+    kidsReportButton.setAttribute("aria-expanded", String(reportOpen));
+    document.getElementById("kids-report-backdrop").hidden = !reportOpen;
+    for (const element of document.querySelectorAll(".top-bar, .hero-head, .kids-hud, .module-nav, .stage-panel")) {
+      element.inert = reportOpen;
+    }
+    if (reportOpen) {
+      reportEl.setAttribute("role", "dialog");
+      reportEl.setAttribute("aria-modal", "true");
+      reportEl.setAttribute("aria-label", "家长 / 老师报告");
+    } else {
+      reportEl.removeAttribute("role");
+      reportEl.removeAttribute("aria-modal");
+      reportEl.setAttribute("aria-label", "实时听觉评估报告");
+    }
+    if (!isKids()) return;
+    const info = kidsLevelInfo();
+    document.getElementById("kids-level-badge").textContent = `Lv.${info.level} ${info.name}`;
+    document.getElementById("kids-exp-fill").style.width = `${Math.round((info.inLevel / STARS_PER_LEVEL) * 100)}%`;
+    document.getElementById("kids-exp-text").textContent = info.maxed
+      ? "经验已满级"
+      : `经验 ${info.inLevel} / ${STARS_PER_LEVEL}`;
+    const combo = document.getElementById("kids-combo-badge");
+    combo.hidden = state.combo < 2;
+    combo.textContent = `🔥 ${state.combo} 连击！`;
+    const sfxBtn = document.getElementById("btn-kids-sfx");
+    sfxBtn.setAttribute("aria-pressed", String(state.kidsSfxEnabled));
+    sfxBtn.textContent = state.kidsSfxEnabled ? "音效开" : "音效关";
+  }
+
+  function setKidsReportOpen(open) {
+    state.kidsReportOpen = Boolean(open) && isKids();
+    renderKidsHud();
+    renderReport();
+    if (state.kidsReportOpen) reportEl.querySelector("#btn-close-kids-report")?.focus();
+    else if (isKids()) kidsReportButton.focus();
+  }
+
+  function showKidsTrophy(modKey) {
+    const results = state[modKey].results;
+    const right = results.filter(result => result.correct).length;
+    const next = ["m2", "m3", "m4"][["m1", "m2", "m3"].indexOf(state.activeModule)];
+    kidsTrophy.querySelector("p").textContent = `本组答对 ${right} / ${results.length} 题，获得 ${right} 颗星星。`;
+    const nextButton = kidsTrophy.querySelector("[data-next-quest]");
+    nextButton.hidden = !next;
+    nextButton.textContent = next ? `挑战下一关 · ${KIDS_MOD_META[next][1]}` : "";
+    nextButton.onclick = () => {
+      kidsTrophy.close();
+      document.querySelector(`[data-module="${next}"]`)?.click();
+      document.querySelector(`[data-module="${next}"]`)?.focus();
+    };
+    kidsTrophy.querySelector("[data-replay-quest]").onclick = () => {
+      kidsTrophy.close();
+      refreshTrials(modKey);
+    };
+    kidsTrophy.showModal();
+    if (right) {
+      playKidsSfx("fanfare");
+    }
   }
 
   async function playCurrentStimulus() {
@@ -347,8 +613,8 @@
     const btn = stageEl.querySelector(".btn-primary-play");
     if (btn) {
       btn.classList.toggle("is-playing", state.isPlaying);
-      const baseText = btn.dataset.idleText || "播放题目";
-      btn.textContent = state.isPlaying ? "正在播放…" : baseText;
+      const baseText = btn.dataset.idleText || (isKids() ? "听一听声音 🔊" : "播放题目");
+      btn.textContent = state.isPlaying ? (isKids() ? "仔细听哦…" : "正在播放…") : baseText;
     }
     const wave = stageEl.querySelector(".wave-indicator");
     if (wave) wave.classList.toggle("is-playing", state.isPlaying);
@@ -361,8 +627,8 @@
   function rateSelectorHtml() {
     return `
       <div class="rate-seg" role="group" aria-label="语速切换">
-        <button type="button" data-speech-rate="1" aria-pressed="${state.speechRate >= 0.95}">标准 1.0×</button>
-        <button type="button" data-speech-rate="0.75" aria-pressed="${state.speechRate < 0.95}">慢速清晰 0.75×</button>
+        <button type="button" data-speech-rate="1" aria-pressed="${state.speechRate >= 0.95}">${isKids() ? "小兔正常 1.0×" : "标准 1.0×"}</button>
+        <button type="button" data-speech-rate="0.75" aria-pressed="${state.speechRate < 0.95}">${isKids() ? "乌龟慢速 0.75×" : "慢速清晰 0.75×"}</button>
       </div>
     `;
   }
@@ -417,7 +683,7 @@
   // --- Generic Trial Answer Submission ---
   async function submitChoiceAnswer(modKey, chosenValue) {
     const mod = state[modKey];
-    if (mod.finished || !mod.trials.length) return;
+    if (mod.finished || mod.lastAnswer || !mod.trials.length) return;
     const trial = mod.trials[mod.cursor];
     if (!trial) return;
     const targetVal = modKey === "ling7"
@@ -448,8 +714,12 @@
     };
     mod.results.push(record);
     mod.lastAnswer = record;
+    if (modKey !== "ling7") state.seenPools[modKey + ":" + trial.sub].add(modKey === "m4" ? trial.id : trial.target.id);
     saveSubSession(modKey);
-    if (correct) awardStar(true);
+    if (state.feedbackMode === "practice" && isKids()) {
+      registerAnswerOutcome(correct);
+      if (correct) spawnKidsBurst(stageEl.querySelector(`[data-choice="${chosenValue}"]`));
+    }
 
     if (modKey === "m3" && state.m3.snrMode === "adaptive") {
       const dir = correct ? "down" : "up";
@@ -462,37 +732,41 @@
         : Math.min(16, state.m3.currentSnr + 2);
     }
 
-    if (modKey === "m4") {
-      const urls = trialAudioList.filter(Boolean).map(audioUrl);
-      state.lastPitchPoints = urls.length > 1
-        ? await audioEngine.extractPitchSummary(urls)
-        : await audioEngine.extractPitchSummary(urls[0]);
-      if (state.feedbackMode === "practice") {
-        state.lastCueText = trial.acousticCue || "";
-      }
-    }
-
     if (state.feedbackMode === "test") {
       advanceTrial(modKey);
-    } else {
-      render();
+      return;
+    }
+    if (modKey === "m4") {
+      state.pitchTrial = trial;
+      state.lastPitchPoints = [];
+    }
+    render();
+    stageEl.querySelector("#btn-next-trial")?.focus();
+    if (modKey === "m4") {
+      const urls = trialAudioList.filter(Boolean).map(audioUrl);
+      record.pitchPoints = await audioEngine.extractPitchSummary(urls.length > 1 ? urls : urls[0]).catch(() => []);
+      if (state.activeModule === "m4" && mod.lastAnswer === record && state.pitchTrial === trial) {
+        state.lastPitchPoints = record.pitchPoints;
+        const plot = stageEl.querySelector(".emotion-pitch-feedback");
+        if (plot) plot.innerHTML = renderPitchSvg(record.pitchPoints, trial.stylePreset);
+        renderReport();
+      }
     }
   }
 
   function advanceTrial(modKey) {
     const mod = state[modKey];
     mod.lastAnswer = null;
-    if (modKey !== "m4") {
-      state.lastPitchPoints = [];
-      state.lastCueText = "";
-    }
     if (mod.cursor < mod.trials.length - 1) {
       mod.cursor += 1;
+      state.lastPitchPoints = [];
+      state.pitchTrial = null;
     } else {
       mod.finished = true;
     }
     saveSubSession(modKey);
     render();
+    if (mod.finished && isKids() && state.feedbackMode === "practice") showKidsTrophy(modKey);
   }
 
   function optionLabelFor(trial, opt, showPinyin) {
@@ -525,12 +799,17 @@
   ];
 
   function renderPitchSvg(points, preset = "") {
+    const kids = isKids();
+    const axisStroke = kids ? "rgba(70,115,175,0.28)" : "rgba(165,204,255,0.22)";
+    const textFill = kids ? "#35507a" : "#9eb5d4";
+    const titleFill = kids ? "#1b2d4d" : "#d4e4f7";
+    const lineColor = kids ? "#7b4ce2" : "#d0baff";
     const valid = points.filter(v => Number.isFinite(v) && v > 0);
     if (preset === "whisper" && valid.length < 3) {
-      return `<svg class="cue-pitch-svg" viewBox="0 0 320 66"><line x1="10" y1="33" x2="310" y2="33" stroke="rgba(155,194,255,0.16)" stroke-dasharray="3 3"/><text x="160" y="38" text-anchor="middle" fill="#9eb5d4" font-size="11">耳语属无周期清气声，几乎无基频 F0 周期线</text></svg>`;
+      return `<svg class="cue-pitch-svg" viewBox="0 0 320 66"><line x1="10" y1="33" x2="310" y2="33" stroke="${axisStroke}" stroke-dasharray="3 3"/><text x="160" y="38" text-anchor="middle" fill="${textFill}" font-size="11">耳语属无周期清气声，几乎无基频 F0 周期线</text></svg>`;
     }
     if (valid.length < 3) {
-      return `<svg class="cue-pitch-svg" viewBox="0 0 320 66"><text x="160" y="38" text-anchor="middle" fill="#9eb5d4" font-size="11">语音基频包络已记录（点击上方可重听对比）</text></svg>`;
+      return `<svg class="cue-pitch-svg" viewBox="0 0 320 66"><text x="160" y="38" text-anchor="middle" fill="${textFill}" font-size="11">语音基频包络已记录（点击上方可重听对比）</text></svg>`;
     }
     const minHz = Math.max(60, Math.min(...valid) - 20);
     const maxHz = Math.min(440, Math.max(...valid) + 20);
@@ -548,9 +827,9 @@
       }
     }
     return `<svg class="cue-pitch-svg" viewBox="0 0 320 66" role="img" aria-label="语调基频变化轮廓">
-      <line x1="10" y1="33" x2="310" y2="33" stroke="rgba(165,204,255,0.22)" stroke-dasharray="3 3"/>
-      <path d="${d.trim()}" fill="none" stroke="#d0baff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-      <text x="12" y="14" fill="#d4e4f7" font-size="10">F0 语调走势 (${Math.round(minHz)}–${Math.round(maxHz)} Hz)</text>
+      <line x1="10" y1="33" x2="310" y2="33" stroke="${axisStroke}" stroke-dasharray="3 3"/>
+      <path d="${d.trim()}" fill="none" stroke="${lineColor}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="12" y="14" fill="${titleFill}" font-size="10">F0 语调走势 (${Math.round(minHz)}–${Math.round(maxHz)} Hz)</text>
     </svg>`;
   }
 
@@ -595,8 +874,7 @@
           <button type="button" data-m1-sub="puretone" aria-selected="${isPt}">纯音测听筛查</button>
           <button type="button" data-m1-sub="ling7" aria-selected="${!isPt}">林氏七音检测</button>
         </div>
-        <div class="stage-controls">
-          ${isPt ? `
+        ${stageSettingsHtml(isPt ? `
             <div class="seg-group" role="group" aria-label="耳别选择">
               ${[["both", "双耳"], ["left", "左耳"], ["right", "右耳"]].map(([k, l]) =>
                 `<button type="button" data-pt-ear="${k}" aria-pressed="${state.pureTone.ear === k}">${l}</button>`
@@ -613,8 +891,7 @@
             <button type="button" class="toggle-pill" id="l7-silence-toggle" aria-pressed="${state.ling7.includeSilence}">
               含静音防猜
             </button>
-          `}
-        </div>
+          `)}
       </div>
     `;
 
@@ -625,6 +902,7 @@
       const curFreq = freqs[pt.freqIndex];
       const curEarMap = pt.thresholds[pt.ear];
       html += `
+        ${kidsQuestBannerHtml("捕捉嘟嘟声", "先播放声音，再选择有没有听到。", Object.keys(curEarMap).length, freqs.length)}
         <p class="disclaimer">提示：网页端纯音测听采用设备相对数字声级（dBFS）进行快速筛查与趋势记录，受本机音量与耳机影响，非声学校准 dB HL 临床诊断。</p>
         <div class="puretone-freq-strip">
           ${freqs.map((f, idx) => {
@@ -642,7 +920,7 @@
         </dl>
         <div class="play-deck">
           <div class="play-deck-left">
-            <button type="button" class="btn-primary-play" id="btn-play-main" data-idle-text="播放测试音">播放测试音</button>
+            <button type="button" class="btn-primary-play" id="btn-play-main" data-idle-text="${isKids() ? "听一听声音 🔊" : "播放测试音"}">${isKids() ? "听一听声音 🔊" : "播放测试音"}</button>
             ${waveIndicatorHtml()}
             <button type="button" class="btn-secondary" id="btn-pt-reset-freq">重测本频点</button>
           </div>
@@ -652,8 +930,8 @@
           </div>
         </div>
         <div class="puretone-actions">
-          <button type="button" class="btn-heard" id="btn-pt-heard">我听到了 ✓</button>
-          <button type="button" class="btn-not-heard" id="btn-pt-unheard">没听到 ✗</button>
+          <button type="button" class="btn-heard" id="btn-pt-heard">${isKids() ? "我听到声音啦！🎵" : "我听到了 ✓"}</button>
+          <button type="button" class="btn-not-heard" id="btn-pt-unheard">${isKids() ? "还没听到哦 🤫" : "没听到 ✗"}</button>
         </div>
         <div class="stage-footer">
           <div class="trial-progress">
@@ -673,11 +951,17 @@
         const trial = mod.trials[mod.cursor];
         const locked = state.feedbackMode === "practice" && mod.lastAnswer !== null;
         html += `
+          ${kidsQuestBannerHtml(
+            "听见了哪种声音？",
+            "听完后，选出对应的卡片。",
+            mod.results.filter(r => r.correct).length,
+            mod.trials.length || 6
+          )}
           <div class="play-deck">
             <div class="play-deck-left">
-              <button type="button" class="btn-primary-play" id="btn-play-main" data-idle-text="播放测试音">播放测试音</button>
+              <button type="button" class="btn-primary-play" id="btn-play-main" data-idle-text="${isKids() ? "听一听声音 🔊" : "播放测试音"}">${isKids() ? "听一听声音 🔊" : "播放测试音"}</button>
               ${waveIndicatorHtml()}
-              <button type="button" class="btn-secondary" id="btn-replay-main">重听 (R)</button>
+              <button type="button" class="btn-secondary" id="btn-replay-main">${isKids() ? "再听一遍 🔁" : "重听 (R)"}</button>
               ${rateSelectorHtml()}
             </div>
             <div class="trial-meta">
@@ -726,7 +1010,7 @@
             `<button type="button" data-speech-sub="${k}" aria-selected="${mod.sub === k}">${label}</button>`
           ).join("")}
         </div>
-        <div class="stage-controls">
+        ${stageSettingsHtml(`
           <div class="seg-group" role="group" aria-label="迫选数量">
             <button type="button" data-speech-afc="2" aria-pressed="${mod.afc === 2}">2AFC</button>
             <button type="button" data-speech-afc="4" aria-pressed="${mod.afc === 4}">4AFC</button>
@@ -734,7 +1018,7 @@
           <button type="button" class="toggle-pill" id="speech-pinyin-toggle" aria-pressed="${mod.showPinyin}">
             显示拼音
           </button>
-        </div>
+        `, poolControls(modKey))}
       </div>
     `;
 
@@ -775,11 +1059,17 @@
       const trial = mod.trials[mod.cursor];
       const locked = state.feedbackMode === "practice" && mod.lastAnswer !== null;
       html += `
+        ${kidsQuestBannerHtml(
+          isNoise ? "在热闹声里找答案" : "听一听，选一选",
+          isNoise ? "留意背景声中的说话声。" : "听完后，选出你听到的内容。",
+          mod.results.filter(r => r.correct).length,
+          mod.trials.length || 8
+        )}
         <div class="play-deck">
           <div class="play-deck-left">
-            <button type="button" class="btn-primary-play" id="btn-play-main" data-idle-text="播放题目">播放题目</button>
+            <button type="button" class="btn-primary-play" id="btn-play-main" data-idle-text="${isKids() ? "听一听声音 🔊" : "播放题目"}">${isKids() ? "听一听声音 🔊" : "播放题目"}</button>
             ${waveIndicatorHtml()}
-            <button type="button" class="btn-secondary" id="btn-replay-main">重听 (R)</button>
+            <button type="button" class="btn-secondary" id="btn-replay-main">${isKids() ? "再听一遍 🔁" : "重听 (R)"}</button>
             ${rateSelectorHtml()}
             ${state.feedbackMode === "test" && mod.results.length > 0 ? `<button type="button" class="btn-secondary" id="btn-finish-early">提前交卷看报告</button>` : ""}
           </div>
@@ -828,14 +1118,12 @@
             `<button type="button" data-m4-sub="${k}" aria-selected="${mod.sub === k}">${l}</button>`
           ).join("")}
         </div>
-        <div class="stage-controls">
-          ${!fixed2Sub ? `
+        ${stageSettingsHtml(!fixed2Sub ? `
             <div class="seg-group" role="group" aria-label="迫选数量">
               <button type="button" data-m4-afc="2" aria-pressed="${mod.afc === 2}">2AFC</button>
               <button type="button" data-m4-afc="4" aria-pressed="${mod.afc === 4}">4AFC</button>
             </div>
-          ` : `<span class="trial-badge">2AFC 语用/句调对立</span>`}
-        </div>
+          ` : `<span class="trial-badge">2AFC 语用/句调对立</span>`, poolControls("m4"))}
       </div>
     `;
 
@@ -845,7 +1133,12 @@
       const trial = mod.trials[mod.cursor];
       const locked = state.feedbackMode === "practice" && mod.lastAnswer !== null;
       const isDual = Array.isArray(trial.clips) && trial.clips.length > 0;
-      const promptHtml = isDual ? `
+      const promptHtml = trial.sub === "emotion" ? `
+        <div class="prompt-banner emotion-listening">
+          <strong>听声音，猜情绪</strong>
+          <span class="choice-sub">留意语调起伏、语速与音色。${state.feedbackMode === "test" ? "交卷后可在作答明细查看原句。" : "选好答案后揭晓原句。"}</span>
+        </div>
+      ` : isDual ? `
         <div class="prompt-banner">
           <span>${trial.scenario ? `<span class="prompt-scenario">${trial.scenario}</span>` : ""}<strong>连续两句语音辨别</strong></span>
           <div class="dual-clips">
@@ -861,11 +1154,17 @@
         </div>
       `;
       html += `
+        ${kidsQuestBannerHtml(
+          activeMeta.title,
+          "听完语音，再选出你听到的线索。",
+          mod.results.filter(r => r.correct).length,
+          Math.min(8, mod.trials.length || 6)
+        )}
         <div class="play-deck">
           <div class="play-deck-left">
-            <button type="button" class="btn-primary-play" id="btn-play-main" data-idle-text="播放语音">播放语音</button>
+            <button type="button" class="btn-primary-play" id="btn-play-main" data-idle-text="${isKids() ? "听一听语音 🔊" : "播放语音"}">${isKids() ? "听一听语音 🔊" : "播放语音"}</button>
             ${waveIndicatorHtml()}
-            <button type="button" class="btn-secondary" id="btn-replay-main">重听 (R)</button>
+            <button type="button" class="btn-secondary" id="btn-replay-main">${isKids() ? "再听一遍 🔁" : "重听 (R)"}</button>
             ${rateSelectorHtml()}
             ${state.feedbackMode === "test" && mod.results.length > 0 ? `<button type="button" class="btn-secondary" id="btn-finish-early">提前交卷看报告</button>` : ""}
           </div>
@@ -912,12 +1211,13 @@
       : (isPass ? `回答正确：${targetText}` : `回答偏差，正确答案应为「${targetText}」`);
 
     let cueHtml = "";
-    if (modKey === "m4" && (state.lastCueText || ans.trial.revealScenario)) {
+    if (modKey === "m4") {
       cueHtml = `
         <div class="cue-card">
+          ${ans.trial.sub === "emotion" ? `<div><strong>原句文本：</strong>「${ans.trial.text}」</div>` : ""}
           ${ans.trial.revealScenario ? `<div><strong>情景揭晓：</strong>${ans.trial.revealScenario}</div>` : ""}
-          ${state.lastCueText ? `<div><strong>声学线索提示：</strong>${state.lastCueText}</div>` : ""}
-          ${renderPitchSvg(state.lastPitchPoints, ans.trial.stylePreset)}
+          ${ans.trial.acousticCue ? `<div><strong>声学线索：</strong>${ans.trial.acousticCue}</div>` : ""}
+          <div class="emotion-pitch-feedback">${renderPitchSvg(ans.pitchPoints ?? [], ans.trial.stylePreset)}</div>
         </div>
       `;
     }
@@ -927,7 +1227,7 @@
         <div class="feedback-top">
           <span class="feedback-title">${cheer}</span>
           <button type="button" class="btn-next-action" id="btn-next-trial">
-            ${mod.cursor < mod.trials.length - 1 ? "下一题 →" : "查看本组报告 →"}
+            ${mod.cursor < mod.trials.length - 1 ? "下一题 →" : "查看本组结果 →"}
           </button>
         </div>
         ${cueHtml}
@@ -946,9 +1246,9 @@
           <span class="feedback-title">${heading}</span>
           <span class="snr-badge">正确率 ${acc}%（${right} / ${total}）</span>
         </div>
-        <p class="choice-sub">可在右侧评估报告中点击任意记录重听对比，或导出本次 JSON 测听记录。</p>
+        <p class="choice-sub">${isKids() ? "打开家长 / 老师报告，可查看作答明细并复听。" : "在右侧评估报告中可复听本组录音、查看明细并导出记录。"}</p>
         <div class="play-deck-left">
-          <button type="button" class="btn-next-action" id="btn-restart-round">再来一轮</button>
+          <button type="button" class="btn-next-action" data-fresh-trials>换一批新题继续练</button>
         </div>
       </div>
     `;
@@ -1067,37 +1367,63 @@
     };
   }
 
-  function renderAudiogramSvg() {
+  const audiogramBands = [
+    [0, 25, "正常参考", "#43c492"],
+    [25, 40, "轻度", "#9ecf59"],
+    [40, 55, "中度", "#edbb42"],
+    [55, 70, "中重度", "#e78b59"],
+    [70, 95, "重度及以上", "#ee7290"]
+  ];
+  const earNames = {left: "左耳", right: "右耳", both: "双耳"};
+
+  function renderAudiogramSvg(detail = false) {
+    const kids = isKids();
+    const chartBg = kids ? "#f6faff" : "#081122";
+    const chartBorder = kids ? "#8fc8f8" : "#3e6496";
+    const limitStroke = kids ? "rgba(16,185,129,0.5)" : "rgba(134,247,180,0.34)";
+    const gridStroke = kids ? "rgba(70,120,180,0.22)" : "rgba(170,208,255,0.20)";
+    const axisFill = kids ? "#2a436e" : "#cfe0f5";
+    const legendFill = kids ? "#243b63" : "#d4e4f7";
+    const bananaFill = kids ? "rgba(255,196,61,0.24)" : "rgba(255,214,120,0.13)";
+    const bananaStroke = kids ? "rgba(234,154,16,0.55)" : "rgba(255,214,120,0.32)";
+
     const freqs = state.bank.modules.pureTone.frequencies;
-    const w = 420, h = 216, left = 44, right = 402, top = 18, bottom = 182;
+    const [w, h, left, right, top, bottom] = detail ? [880, 435, 58, 850, 24, 395] : [420, 216, 44, 402, 18, 182];
     const xOf = idx => left + ((right - left) * idx) / (freqs.length - 1);
     // Clinical orientation: 0 dB HL (sensitive) at top, 90 dB HL (severe loss) at bottom.
     const yOfHl = hl => top + ((bottom - top) * Math.max(0, Math.min(95, hl))) / 95;
     let grid = "";
-    for (const hl of [0, 20, 40, 60, 80]) {
+    const ticks = detail ? Array.from({length: 10}, (_, i) => i * 10) : [0, 20, 40, 60, 80];
+    for (const hl of ticks) {
       const y = yOfHl(hl);
       const isLimit = hl === 20;
-      grid += `<line x1="${left}" y1="${y}" x2="${right}" y2="${y}" stroke="${isLimit ? "rgba(134,247,180,0.34)" : "rgba(170,208,255,0.20)"}" ${isLimit ? 'stroke-dasharray="4 3"' : ""}/>
-               <text x="${left - 5}" y="${y + 3}" text-anchor="end" fill="#cfe0f5" font-size="10">${hl}</text>`;
+      grid += `<line x1="${left}" y1="${y}" x2="${right}" y2="${y}" stroke="${isLimit ? limitStroke : gridStroke}" ${isLimit ? 'stroke-dasharray="4 3"' : ""}/>
+               <text x="${left - 5}" y="${y + 4}" text-anchor="end" fill="${axisFill}" font-size="${detail ? 14 : 10}">${hl}</text>`;
     }
     freqs.forEach((f, i) => {
       const x = xOf(i);
-      grid += `<line x1="${x}" y1="${top}" x2="${x}" y2="${bottom}" stroke="rgba(170,208,255,0.20)"/>
-               <text x="${x}" y="${bottom + 15}" text-anchor="middle" fill="#cfe0f5" font-size="10">${f >= 1000 ? f / 1000 + "k" : f}</text>`;
+      grid += `<line x1="${x}" y1="${top}" x2="${x}" y2="${bottom}" stroke="${gridStroke}"/>
+               <text x="${x}" y="${bottom + (detail ? 19 : 15)}" text-anchor="middle" fill="${axisFill}" font-size="${detail ? 14 : 10}">${f >= 1000 ? f / 1000 + "k" : f}</text>`;
     });
 
     // Speech Banana approximation across 250-8k Hz (20-55 dB HL region)
     const banana = `M ${xOf(0)},${yOfHl(46)} C ${xOf(1)},${yOfHl(54)} ${xOf(2)},${yOfHl(56)} ${xOf(4)},${yOfHl(48)} L ${xOf(5)},${yOfHl(34)} C ${xOf(4)},${yOfHl(22)} ${xOf(2)},${yOfHl(20)} ${xOf(0)},${yOfHl(26)} Z`;
-    const envLabels = `
-      <text x="${xOf(0) + 6}" y="${yOfHl(78)}" fill="rgba(255,210,141,0.72)" font-size="8.5">雷声/引擎</text>
-      <text x="${xOf(2)}" y="${yOfHl(38)}" text-anchor="middle" fill="rgba(255,223,130,0.85)" font-size="9">言语香蕉区 · 水声/交谈</text>
-      <text x="${xOf(4) + 12}" y="${yOfHl(14)}" text-anchor="middle" fill="rgba(103,242,255,0.78)" font-size="8.5">风声/鸟鸣/擦音 s</text>
+    const envLabels = detail ? [
+      [.24, 66, "引擎"], [.7, 50, "犬吠"], [1.1, 33, "/m/"], [1.55, 29, "/u/"],
+      [1.9, 37, "/a/"], [2.25, 32, "/o/"], [2.65, 41, "交谈"], [2.95, 28, "/i/"],
+      [3.5, 20, "滴水"], [3.7, 34, "/sh/"], [4.27, 30, "/s/"], [4.6, 17, "鸟鸣"]
+    ].map(([x, y, label]) =>
+      `<text x="${xOf(x)}" y="${yOfHl(y)}" text-anchor="middle" fill="${legendFill}" font-size="14" font-weight="600">${label}</text>`
+    ).join("") : `
+      <text x="${xOf(0) + 6}" y="${yOfHl(78)}" fill="${kids ? "#c2590a" : "rgba(255,210,141,0.72)"}" font-size="8.5">雷声/引擎</text>
+      <text x="${xOf(2)}" y="${yOfHl(38)}" text-anchor="middle" fill="${kids ? "#b45309" : "rgba(255,223,130,0.85)"}" font-size="9">言语香蕉区 · 水声/交谈</text>
+      <text x="${xOf(4) + 12}" y="${yOfHl(14)}" text-anchor="middle" fill="${kids ? "#0369a1" : "rgba(103,242,255,0.78)"}" font-size="8.5">风声/鸟鸣/擦音 s</text>
     `;
 
     const series = [
-      ["both", "#67f2ff", "circle"],
-      ["left", "#79c4ff", "cross"],
-      ["right", "#ff98ad", "ring"]
+      ["both", kids ? "#0284c7" : "#67f2ff", "circle"],
+      ["left", kids ? "#2563eb" : "#79c4ff", "cross"],
+      ["right", kids ? "#e11d48" : "#ff98ad", "ring"]
     ];
     let traces = "";
     for (const [ear, color, shape] of series) {
@@ -1110,21 +1436,72 @@
         path += (path ? " L" : "M") + `${x},${y}`;
         if (shape === "circle") marks += `<circle cx="${x}" cy="${y}" r="4.5" fill="${color}"/>`;
         else if (shape === "cross") marks += `<path d="M${x - 4},${y - 4} L${x + 4},${y + 4} M${x + 4},${y - 4} L${x - 4},${y + 4}" stroke="${color}" stroke-width="2.2"/>`;
-        else marks += `<circle cx="${x}" cy="${y}" r="4.5" fill="#081020" stroke="${color}" stroke-width="2.2"/>`;
+        else marks += `<circle cx="${x}" cy="${y}" r="4.5" fill="${chartBg}" stroke="${color}" stroke-width="2.2"/>`;
       });
       if (path) traces += `<path d="${path}" fill="none" stroke="${color}" stroke-width="2.2"/>` + marks;
     }
 
-    return `<svg class="report-svg" viewBox="0 0 ${w} ${h}" role="img" aria-label="临床参考纯音听力图">
-      <rect x="${left}" y="${top}" width="${right - left}" height="${bottom - top}" rx="4" fill="#081122" stroke="#3e6496"/>
-      <path d="${banana}" fill="rgba(255,214,120,0.13)" stroke="rgba(255,214,120,0.32)" stroke-dasharray="3 2"/>
+    const bands = detail ? audiogramBands.map(([lo, hi, , color]) =>
+      `<rect x="${left}" y="${yOfHl(lo)}" width="${right - left}" height="${yOfHl(hi) - yOfHl(lo)}" fill="${color}" fill-opacity="0.15"/>`
+    ).join("") : "";
+    return `<svg class="${detail ? "aud-zoom-svg" : "report-svg"}" viewBox="0 0 ${w} ${h}" role="img" aria-label="纯音参考听力图">
+      <rect x="${left}" y="${top}" width="${right - left}" height="${bottom - top}" rx="4" fill="${chartBg}" stroke="${chartBorder}"/>
+      ${bands}
+      <path d="${banana}" fill="${bananaFill}" stroke="${bananaStroke}" stroke-dasharray="3 2"/>
       ${grid}${envLabels}${traces}
-      <text x="${right}" y="${top + 11}" text-anchor="end" fill="#d4e4f7" font-size="9.5">参考估算听损 dB（○右耳 ✕左耳 ●双耳 · 越靠下损失越重）</text>
-      <text x="${right}" y="${bottom + 28}" text-anchor="end" fill="#cfe0f5" font-size="9.5">单位: 频率 Hz · 绿色虚线为参考正常阈值上限 (20 dB)</text>
+      <text x="${right - 5}" y="${top + (detail ? 19 : 11)}" text-anchor="end" fill="${legendFill}" font-size="${detail ? 14 : 9.5}">参考估算 dB（○右耳 ✕左耳 ●双耳）</text>
+      <text x="${right}" y="${bottom + 28}" text-anchor="end" fill="${axisFill}" font-size="9.5">单位: 频率 Hz · 绿色虚线为参考正常阈值上限 (20 dB)</text>
     </svg>`;
   }
 
+  function openAudiogram(trigger) {
+    const freqs = state.bank.modules.pureTone.frequencies;
+    const thresholds = state.pureTone.thresholds;
+    const ears = ["left", "right", "both"];
+    const freqLabel = f => f < 1000 ? f + " Hz" : f / 1000 + " kHz";
+    const describe = freqs => ears.map(ear => {
+      const values = freqs.map(f => thresholds[ear][f]).filter(Number.isFinite);
+      if (!values.length) return `${earNames[ear]}未测`;
+      const average = Math.round(values.reduce((sum, value) => sum + value, 0) / values.length);
+      return `${earNames[ear]} ${average} dBFS（${values.length}/${freqs.length} 点）`;
+    }).join(" · ");
+    const ranges = [
+      ["低频", "听基频升降和鼻音，试做声调辨别或林氏音 /m/、/n/。"],
+      ["中频", "比较元音和词语，先在安静环境辨听，再逐步加入噪声。"],
+      ["高频", "对比 /s/、/sh/ 等擦音，留意短促的高频细节。"]
+    ];
+    audiogramModal.querySelector("#audiogram-modal-body").innerHTML = `
+      <p class="aud-reference-note">图中纵轴是设备内的相对估算。表格保留原始 dBFS，频带、音素与环境声的位置为示意。请在相同耳机和系统音量下比较训练记录。</p>
+      <div class="aud-zoom-plot">${renderAudiogramSvg(true)}</div>
+      <ul class="aud-band-legend" aria-label="参考分区">${audiogramBands.map(([, , label, color]) =>
+        `<li><i style="background:${color}" aria-hidden="true"></i>${label}</li>`).join("")}</ul>
+      <div class="aud-freq-scroll">
+        <table class="aud-freq-table">
+          <caption>各频点相对阈值（dBFS）</caption>
+          <thead><tr><th scope="col">耳别</th>${freqs.map(f => `<th scope="col">${freqLabel(f)}</th>`).join("")}</tr></thead>
+          <tbody>${ears.map(ear =>
+            `<tr><th scope="row">${earNames[ear]}</th>${freqs.map(f => `<td>${thresholds[ear][f] ?? "—"}</td>`).join("")}</tr>`
+          ).join("")}</tbody>
+        </table>
+      </div>
+      <section class="aud-band-section" aria-label="频段结果与练习">
+        ${ranges.map(([title, exercise], i) => {
+          const band = freqs.slice(i * 2, i * 2 + 2);
+          return `<div class="aud-band-card"><strong>${title} · ${freqLabel(band[0])} – ${freqLabel(band[1])}</strong>
+            <small>${describe(band)}</small><p>${exercise}</p></div>`;
+        }).join("")}
+      </section>`;
+    audiogramModal.showModal();
+    audiogramModal.addEventListener("close", () => trigger.focus(), {once: true});
+  }
+
   function renderSnrCurveSvg() {
+    const kids = isKids();
+    const chartBg = kids ? "#f6faff" : "#081122";
+    const chartBorder = kids ? "#8fc8f8" : "#3e6496";
+    const gridStroke = kids ? "rgba(70,120,180,0.22)" : "rgba(170,208,255,0.20)";
+    const axisFill = kids ? "#2a436e" : "#cfe0f5";
+    const lineColor = kids ? "#0284c7" : "#67f2ff";
     const results = state.m3.results;
     const w = 420, h = 190, left = 40, right = 400, top = 16, bottom = 162;
     const minS = -12, maxS = 16;
@@ -1132,8 +1509,8 @@
     let grid = "";
     for (const s of [16, 8, 0, -8]) {
       const y = yOf(s);
-      grid += `<line x1="${left}" y1="${y}" x2="${right}" y2="${y}" stroke="rgba(170,208,255,0.20)"/>
-               <text x="${left - 5}" y="${y + 3}" text-anchor="end" fill="#cfe0f5" font-size="10">${s > 0 ? "+" + s : s}</text>`;
+      grid += `<line x1="${left}" y1="${y}" x2="${right}" y2="${y}" stroke="${gridStroke}"/>
+               <text x="${left - 5}" y="${y + 3}" text-anchor="end" fill="${axisFill}" font-size="10">${s > 0 ? "+" + s : s}</text>`;
     }
     let path = "", dots = "";
     const count = Math.max(2, results.length);
@@ -1142,15 +1519,17 @@
       const x = left + ((right - left) * i) / Math.max(1, count - 1);
       const y = yOf(r.snrDb);
       path += (path ? " L" : "M") + `${x},${y}`;
-      const fill = state.feedbackMode === "test" && !state.m3.finished ? "#d0baff" : (r.correct ? "#86f7b4" : "#ff98ad");
-      dots += `<circle cx="${x}" cy="${y}" r="4.5" fill="${fill}" stroke="#081122" stroke-width="1.2"/>`;
+      const fill = state.feedbackMode === "test" && !state.m3.finished
+        ? (kids ? "#7b4ce2" : "#d0baff")
+        : (r.correct ? (kids ? "#10b981" : "#86f7b4") : (kids ? "#f43f5e" : "#ff98ad"));
+      dots += `<circle cx="${x}" cy="${y}" r="4.5" fill="${fill}" stroke="${chartBg}" stroke-width="1.4"/>`;
     });
     return `<svg class="report-svg" viewBox="0 0 ${w} ${h}" role="img" aria-label="信噪比变化轨迹">
-      <rect x="${left}" y="${top}" width="${right - left}" height="${bottom - top}" rx="4" fill="#081122" stroke="#3e6496"/>
+      <rect x="${left}" y="${top}" width="${right - left}" height="${bottom - top}" rx="4" fill="${chartBg}" stroke="${chartBorder}"/>
       ${grid}
-      ${path ? `<path d="${path}" fill="none" stroke="#67f2ff" stroke-width="2"/>` : ""}
+      ${path ? `<path d="${path}" fill="none" stroke="${lineColor}" stroke-width="2.2"/>` : ""}
       ${dots}
-      <text x="${right}" y="${bottom + 18}" text-anchor="end" fill="#cfe0f5" font-size="10">纵轴 SNR (dB) · 横轴 题序</text>
+      <text x="${right}" y="${bottom + 18}" text-anchor="end" fill="${axisFill}" font-size="10">纵轴 SNR (dB) · 横轴 题序</text>
     </svg>`;
   }
 
@@ -1210,7 +1589,10 @@
           <div class="kpi-card"><dt>平均相对阈</dt><dd>${avg}</dd></div>
         </dl>
         <div class="chart-box">
-          <h3>纯音参考听力图（250–8000 Hz · 叠加言语香蕉区）</h3>
+          <div class="chart-title-row">
+            <h3>纯音参考听力图（250–8000 Hz · 叠加言语香蕉区）</h3>
+            <button type="button" class="btn-zoom-chart" id="btn-zoom-audiogram">放大分析</button>
+          </div>
           ${renderAudiogramSvg()}
         </div>
         ${clinicalHtml}
@@ -1283,8 +1665,8 @@
       `;
     } else {
       const m4ShortName = Object.fromEntries(M4_SUB_DIMS.map(([k, title]) => [k, title.replace(" · 语用", "")]));
-      const showF0Preview = !hideLiveScores && (state.lastPitchPoints.length > 0 || state.m4.lastAnswer?.trial?.stylePreset === "whisper");
-      const lastPreset = state.m4.lastAnswer?.trial?.stylePreset || "";
+      const showF0Preview = !hideLiveScores && (state.lastPitchPoints.length > 0 || state.pitchTrial?.stylePreset === "whisper");
+      const lastPreset = state.pitchTrial?.stylePreset || "";
       bodyHtml = `
         <dl class="kpi-grid">
           <div class="kpi-card"><dt>已作答题数</dt><dd>${done} / ${state.m4.trials.length}</dd></div>
@@ -1322,8 +1704,9 @@
         ${results.length ? `
         <ul class="history-list">
           ${results.map((rec, idx) => {
+            const hideEmotion = hideLiveScores && rec.trial.sub === "emotion";
             const label = active === "m1" ? rec.trial.target.label
-              : active === "m4" ? `${rec.trial.text.slice(0, 12)}…`
+              : active === "m4" ? (hideEmotion ? "情绪识别" : rec.trial.text)
               : (rec.trial.target.shortLabel || rec.trial.target.text);
             const cls = hideLiveScores ? "is-pending" : rec.correct ? "is-pass" : "is-miss";
             const statusText = hideLiveScores ? "已记录" : rec.correct ? "正确" : "偏差";
@@ -1333,7 +1716,7 @@
               <span>#${idx + 1} ${label}${rec.snrDb !== null ? ` (${rec.snrDb}dB)` : ""}${cueNote}</span>
               <span>
                 <strong style="margin-right:6px;">${statusText}</strong>
-                ${rec.audioFile ? `<button type="button" class="history-replay" data-replay-idx="${idx}">复听</button>` : ""}
+                ${rec.audioFile && !hideLiveScores ? `<button type="button" class="history-replay" data-replay-idx="${idx}">复听</button>` : ""}
               </span>
             </li>`;
           }).join("")}
@@ -1342,18 +1725,30 @@
     `;
 
     reportEl.innerHTML = `
-      <h2>实时听觉评估报告</h2>
+      <div class="report-panel-head">
+        <h2>${isKids() ? "家长 / 老师报告" : "实时听觉评估报告"}</h2>
+        ${isKids() ? '<button type="button" class="btn-secondary" id="btn-close-kids-report">关闭报告</button>' : ""}
+      </div>
       ${bodyHtml}
       ${historyHtml}
       <div class="report-actions">
         <button type="button" class="btn-secondary" id="btn-reset-module">重置本组</button>
-        <button type="button" class="btn-secondary" id="btn-export-report">导出测听报告 (JSON)</button>
+        <button type="button" class="btn-secondary" id="btn-export-report"${hideLiveScores ? " disabled" : ""}>导出测听报告 (JSON)</button>
       </div>
     `;
     bindReportEvents(results);
   }
 
   function bindStageEvents() {
+    const settings = stageEl.querySelector(".kids-stage-options");
+    if (settings) {
+      const module = state.activeModule;
+      settings.addEventListener("toggle", () => {
+        if (!settings.isConnected) return;
+        if (settings.open) state.kidsSettingsOpen.add(module);
+        else state.kidsSettingsOpen.delete(module);
+      });
+    }
     stageEl.querySelector("#btn-play-main")?.addEventListener("click", playCurrentStimulus);
     stageEl.querySelector("#btn-replay-main")?.addEventListener("click", playCurrentStimulus);
     for (const btn of stageEl.querySelectorAll("[data-speech-rate]")) {
@@ -1488,16 +1883,24 @@
       saveSubSession(modKey);
       render();
     });
-    stageEl.querySelector("#btn-restart-round")?.addEventListener("click", () => {
-      if (modKey === "ling7") buildLing7Trials();
-      else if (modKey === "m2") resetM2();
-      else if (modKey === "m3") resetM3();
-      else resetM4();
-      render();
-    });
+    for (const button of stageEl.querySelectorAll("[data-fresh-trials]")) {
+      button.addEventListener("click", () => refreshTrials(modKey));
+    }
+  }
+
+  function refreshTrials(modKey) {
+    audioEngine.stopAll();
+    if (modKey === "ling7") buildLing7Trials();
+    else if (modKey === "m2") resetM2();
+    else if (modKey === "m3") resetM3();
+    else resetM4();
+    render();
+    (stageEl.querySelector("[data-fresh-trials]") || stageEl.querySelector("#btn-play-main"))?.focus();
   }
 
   function bindReportEvents(results) {
+    reportEl.querySelector("#btn-close-kids-report")?.addEventListener("click", () => setKidsReportOpen(false));
+    reportEl.querySelector("#btn-zoom-audiogram")?.addEventListener("click", event => openAudiogram(event.currentTarget));
     for (const btn of reportEl.querySelectorAll("[data-replay-idx]")) {
       btn.addEventListener("click", async () => {
         const rec = results[Number(btn.dataset.replayIdx)];
@@ -1507,13 +1910,11 @@
           : (rec.audioFile ? [rec.audioFile] : []);
         if (!files.length) return;
         if (state.activeModule === "m4") {
+          state.pitchTrial = rec.trial;
           const urls = files.map(audioUrl);
-          state.lastPitchPoints = urls.length > 1
-            ? await audioEngine.extractPitchSummary(urls)
-            : await audioEngine.extractPitchSummary(urls[0]);
-          if (state.feedbackMode === "practice" || state.m4.finished) {
-            state.lastCueText = rec.trial?.acousticCue || "";
-          }
+          const points = rec.pitchPoints ?? await audioEngine.extractPitchSummary(urls.length > 1 ? urls : urls[0]).catch(() => []);
+          if (state.activeModule !== "m4" || state.pitchTrial !== rec.trial) return;
+          state.lastPitchPoints = points;
           renderReport();
         }
         const babbleUrls = (state.bank.noiseTracks ?? []).map(t => audioUrl(t.audioFile));
@@ -1675,6 +2076,8 @@
   }
 
   function render() {
+    syncThemeShellText();
+    renderKidsHud();
     updateModuleNavBadges();
     renderStage();
     renderReport();
@@ -1682,6 +2085,18 @@
   }
 
   // Global navigation & settings listeners
+  document.getElementById("kids-trophy-icon").innerHTML = audiometryIconSvg("kids-trophy");
+  kidsReportButton.addEventListener("click", () => setKidsReportOpen(true));
+  document.getElementById("kids-report-backdrop").addEventListener("click", () => setKidsReportOpen(false));
+  document.getElementById("btn-kids-sfx").addEventListener("click", () => {
+    state.kidsSfxEnabled = !state.kidsSfxEnabled;
+    renderKidsHud();
+  });
+  document.getElementById("btn-close-audiogram-modal").addEventListener("click", () => audiogramModal.close());
+  audiogramModal.addEventListener("click", event => {
+    if (event.target === audiogramModal) audiogramModal.close();
+  });
+
   for (const card of document.querySelectorAll(".module-card")) {
     card.addEventListener("click", () => {
       audioEngine.stopAll();
@@ -1702,15 +2117,21 @@
     btn.addEventListener("click", () => {
       state.themeMode = btn.dataset.themeMode;
       document.body.dataset.theme = state.themeMode;
+      if (!isKids()) state.kidsReportOpen = false;
       for (const b of document.querySelectorAll("[data-theme-mode]")) {
         b.setAttribute("aria-pressed", String(b === btn));
       }
-      starCounterEl.hidden = state.themeMode !== "kids" && state.stars === 0;
+      starCounterEl.hidden = !isKids();
       render();
     });
   }
 
   document.addEventListener("keydown", event => {
+    if (audiogramModal.open || kidsTrophy.open || !state.bank || event.ctrlKey || event.altKey || event.metaKey) return;
+    if (state.kidsReportOpen) {
+      if (event.key === "Escape") setKidsReportOpen(false);
+      return;
+    }
     const tag = event.target?.tagName;
     if (tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA") return;
     if (/^[1-4]$/.test(event.key)) {
@@ -1726,7 +2147,7 @@
 
   async function init() {
     try {
-      const resp = await fetch("./audiometry-bank.json?v=20261203-2");
+      const resp = await fetch("audiometry-bank.json?v=" + ASSET_VERSION);
       if (!resp.ok) throw new Error("无法加载测听题库清单");
       state.bank = await resp.json();
       buildLing7Trials();

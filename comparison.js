@@ -654,6 +654,7 @@ function updateButtons() {
   controls["toggle-loop"].setAttribute("aria-pressed", String(loopEnabled));
   referenceRate.disabled = !panels.reference.clip;
   controls.progress.disabled = !hasAny;
+  if (typeof syncArticulationModalControls === "function") syncArticulationModalControls();
 }
 
 function stopPlayback(keepAb = false) {
@@ -778,7 +779,7 @@ async function request(url, signal) {
   const response = await fetch(url, {signal});
   if (!response.ok) {
     const details = await response.json().catch(() => ({}));
-    throw new Error(details.error || "暂时无法读取示例音频。");
+    throw new Error(details.error || "本地服务暂时无法读取音频。");
   }
   return response;
 }
@@ -905,7 +906,7 @@ async function selectRecording(index) {
 
 async function loadCatalog() {
   try {
-    const response = await request("./data/samples.json?v=20261202");
+    const response = await request("./data/samples.json?v=20261204-1");
     const catalog = await response.json();
     samples = catalog.filter(sample => !/[A-Za-zＡ-Ｚａ-ｚ]/u.test(sample.text));
     if (!samples.length) {
@@ -950,7 +951,7 @@ document.addEventListener("click", event => {
 });
 
 document.addEventListener("keydown", event => {
-  if (event.ctrlKey || event.metaKey) return;
+  if (event.ctrlKey || event.metaKey || artModal?.open) return;
   const target = event.target;
   const tag = target?.tagName;
   if (tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA" || target?.isContentEditable) return;
@@ -1012,7 +1013,81 @@ referenceRate.addEventListener("change", () => {
   audio.preservesPitch = true;
   audio.defaultPlaybackRate = rate;
   audio.playbackRate = rate;
+  const modalRate = document.getElementById("art-modal-rate");
+  if (modalRate) modalRate.value = referenceRate.value;
 });
+
+// Articulation High-Resolution Zoom Modal
+const artModal = document.getElementById("articulation-modal");
+const artModalCanvases = document.getElementById("art-modal-canvases");
+const artModalSentenceBtn = document.getElementById("art-modal-sentence-play");
+const artModalRate = document.getElementById("art-modal-rate");
+const artZoomButton = document.getElementById("articulation-zoom-open");
+
+function syncArticulationModalControls() {
+  if (!artModalSentenceBtn) return;
+  const refClip = panels.reference.clip;
+  const isRefPlaying = playing?.panel === panels.reference && !abMode;
+  artModalSentenceBtn.disabled = !refClip;
+  artModalSentenceBtn.textContent = isRefPlaying ? "暂停整句参考音" : "播放整句参考音";
+  artModalSentenceBtn.setAttribute("aria-pressed", String(isRefPlaying));
+  if (artModalRate) {
+    artModalRate.disabled = !refClip;
+    artModalRate.value = referenceRate.value;
+  }
+}
+
+function openArticulationModal(viewMode = "both") {
+  if (!artModal || artModal.open) return;
+  setArticulationView(viewMode);
+  artModal.showModal();
+  syncArticulationModalControls();
+}
+
+function setArticulationView(viewMode) {
+  artModalCanvases.dataset.viewMode = viewMode;
+  for (const btn of artModal.querySelectorAll("[data-art-view]")) {
+    btn.setAttribute("aria-pressed", String(btn.dataset.artView === viewMode));
+  }
+  requestAnimationFrame(() => articulation.redraw());
+}
+
+if (artModal) {
+  articulation.setZoomMirror({
+    isOpen: () => artModal.open,
+    sideCanvas: document.getElementById("art-modal-side-canvas"),
+    frontCanvas: document.getElementById("art-modal-front-canvas"),
+    reading: document.getElementById("art-modal-reading"),
+    action: document.getElementById("art-modal-action"),
+    instruction: document.getElementById("art-modal-instruction"),
+    stageList: document.getElementById("art-modal-stages"),
+    syllableList: document.getElementById("art-modal-syllables"),
+    wordPlay: document.getElementById("art-modal-word-play"),
+    wordLoop: document.getElementById("art-modal-word-loop")
+  });
+  artZoomButton.addEventListener("click", () => openArticulationModal());
+  document.querySelector(".articulation-side")?.addEventListener("click", () => openArticulationModal("side"));
+  document.querySelector(".articulation-front")?.addEventListener("click", () => openArticulationModal("front"));
+  document.getElementById("art-modal-close").addEventListener("click", () => artModal.close());
+  artModal.addEventListener("click", event => {
+    if (event.target === artModal) artModal.close();
+  });
+  artModal.addEventListener("close", () => artZoomButton.focus());
+  for (const btn of artModal.querySelectorAll("[data-art-view]")) {
+    btn.addEventListener("click", () => setArticulationView(btn.dataset.artView));
+  }
+  document.getElementById("art-modal-word-play")?.addEventListener("click", () => articulation.toggleWordPlay());
+  document.getElementById("art-modal-word-loop")?.addEventListener("click", () => articulation.toggleWordLoop());
+  artModalSentenceBtn?.addEventListener("click", () => togglePlayback(panels.reference));
+  artModalRate?.addEventListener("change", () => {
+    referenceRate.value = artModalRate.value;
+    referenceRate.dispatchEvent(new Event("change"));
+  });
+  window.addEventListener("resize", () => {
+    if (artModal.open) articulation.redraw();
+  });
+}
+
 selector.addEventListener("change", () => selectRecording(Number(selector.value)));
 controls.previous.addEventListener("click", () => selectRecording(selectedIndex - 1));
 controls.next.addEventListener("click", () => selectRecording(selectedIndex + 1));

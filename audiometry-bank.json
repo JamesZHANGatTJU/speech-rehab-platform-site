@@ -167,20 +167,40 @@
           "groupId": "tone_shu",
           "contrast": "shū / shú / shǔ / shù 声调四声对比",
           "items": [
-            {"id": "tone_shu1", "text": "书", "pinyin": "shū", "tone": 1, "icon": "item-book", "speaker": "male_std", "ttsText": "书", "audioFile": "tone_shu1.wav"},
-            {"id": "tone_shu2", "text": "熟", "pinyin": "shú", "tone": 2, "icon": "item-ripe", "speaker": "male_std", "ttsText": "熟", "audioFile": "tone_shu2.wav"},
-            {"id": "tone_shu3", "text": "鼠", "pinyin": "shǔ", "tone": 3, "icon": "ling-i", "speaker": "male_std", "ttsText": "鼠", "audioFile": "tone_shu3.wav"},
-            {"id": "tone_shu4", "text": "树", "pinyin": "shù", "tone": 4, "icon": "item-tree", "speaker": "male_std", "ttsText": "树", "audioFile": "tone_shu4.wav"}
+            {"id": "tone_shu1", "text": "书", "pinyin": "shū", "tone": 1, "icon": "item-book", "speaker": "female_std", "ttsText": "书", "audioFile": "tone_shu1.wav"},
+            {"id": "tone_shu2", "text": "熟", "pinyin": "shú", "tone": 2, "icon": "item-ripe", "speaker": "female_std", "ttsText": "熟", "audioFile": "tone_shu2.wav"},
+            {"id": "tone_shu3", "text": "鼠", "pinyin": "shǔ", "tone": 3, "icon": "ling-i", "speaker": "female_std", "ttsText": "鼠", "audioFile": "tone_shu3.wav"},
+            {"id": "tone_shu4", "text": "树", "pinyin": "shù", "tone": 4, "icon": "item-tree", "speaker": "female_std", "ttsText": "树", "audioFile": "tone_shu4.wav"}
           ]
         },
         {
           "groupId": "tone_ba",
           "contrast": "bā / bá / bǎ / bà 声调四声对比",
           "items": [
-            {"id": "tone_ba1", "text": "八", "pinyin": "bā", "tone": 1, "icon": "item-eight", "speaker": "male_std", "ttsText": "八", "audioFile": "tone_ba1.wav"},
-            {"id": "tone_ba2", "text": "拔", "pinyin": "bá", "tone": 2, "icon": "item-pull", "speaker": "male_std", "ttsText": "拔", "audioFile": "tone_ba2.wav"},
-            {"id": "tone_ba3", "text": "靶", "pinyin": "bǎ", "tone": 3, "icon": "item-target", "speaker": "male_std", "ttsText": "靶", "audioFile": "tone_ba3.wav"},
-            {"id": "tone_ba4", "text": "爸", "pinyin": "bà", "tone": 4, "icon": "item-dad", "speaker": "male_std", "ttsText": "爸", "audioFile": "tone_ba4.wav"}
+            {"id": "tone_ba1", "text": "八", "pinyin": "bā", "tone": 1, "icon": "item-eight", "speaker": "female_std", "ttsText": "八", "audioFile": "tone_ba1.wav"},
+            {"id": "tone_ba2", "text": "拔", "pinyin": "bá", "tone": 2, "icon": "item-pull", "speaker": "female_std", "ttsText": "拔", "audioFile": "tone_ba2.wav"},
+            {"id": "tone_ba3", "text": "靶", "pinyin": "bǎ", "tone": 3, "icon": "item-target", "speaker": "female_std", "ttsText": "靶", "audioFile": "tone_ba3.wav"},
+            {"id": "tone_ba4", "text": "爸", "pinyin": "bà", "tone": 4, "icon": "item-dad", "speaker": "female_std", "ttsText": "爸", "audioFile": "tone_ba4.wav"}
+          ]
+        },
+        {
+          "groupId": "tone_yi",
+          "contrast": "yī / yí / yǐ / yì 声调四声对比",
+          "items": [
+            {"id": "tone_yi1", "text": "衣", "pinyin": "yī", "tone": 1, "icon": "item-shirt", "speaker": "female_std", "ttsText": "衣", "audioFile": "tone_yi1.wav"},
+            {"id": "tone_yi2", "text": "移", "pinyin": "yí", "tone": 2, "icon": "item-move", "speaker": "female_std", "ttsText": "移", "audioFile": "tone_yi2.wav"},
+            {"id": "tone_yi3", "text": "椅", "pinyin": "yǐ", "tone": 3, "icon": "item-chair", "speaker": "female_std", "ttsText": "椅", "audioFile": "tone_yi3.wav"},
+            {"id": "tone_yi4", "text": "艺", "pinyin": "yì", "tone": 4, "icon": "item-art", "speaker": "female_std", "ttsText": "艺", "audioFile": "tone_yi4.wav"}
+          ]
+        },
+        {
+          "groupId": "tone_fang",
+          "contrast": "fāng / fáng / fǎng / fàng 声调四声对比",
+          "items": [
+            {"id": "tone_fang1", "text": "方", "pinyin": "fāng", "tone": 1, "icon": "item-square", "speaker": "female_std", "ttsText": "方", "audioFile": "tone_fang1.wav"},
+            {"id": "tone_fang2", "text": "房", "pinyin": "fáng", "tone": 2, "icon": "item-house", "speaker": "female_std", "ttsText": "房", "audioFile": "tone_fang2.wav"},
+            {"id": "tone_fang3", "text": "访", "pinyin": "fǎng", "tone": 3, "icon": "item-visit", "speaker": "female_std", "ttsText": "访", "audioFile": "tone_fang3.wav"},
+            {"id": "tone_fang4", "text": "放", "pinyin": "fàng", "tone": 4, "icon": "item-release", "speaker": "female_std", "ttsText": "放", "audioFile": "tone_fang4.wav"}
           ]
         }
       ],
@@ -224,17 +244,37 @@
             {"id": "char_gu", "text": "鼓", "pinyin": "gǔ", "icon": "item-drum", "speaker": "male_std", "ttsText": "鼓", "audioFile": "char_gu.wav"},
             {"id": "char_hu", "text": "虎", "pinyin": "hǔ", "icon": "item-tiger", "speaker": "male_std", "ttsText": "虎", "audioFile": "char_hu.wav"}
           ]
+        },
+        {
+          "groupId": "char_affricate",
+          "contrast": "平翘塞擦音辨别（z/c/zh/ch）",
+          "items": [
+            {"id": "char_zao", "text": "早", "pinyin": "zǎo", "icon": "item-morning", "speaker": "female_std", "ttsText": "早", "audioFile": "char_zao.wav"},
+            {"id": "char_cao", "text": "草", "pinyin": "cǎo", "icon": "item-grass", "speaker": "female_std", "ttsText": "草", "audioFile": "char_cao.wav"},
+            {"id": "char_zhao", "text": "找", "pinyin": "zhǎo", "icon": "item-find", "speaker": "female_std", "ttsText": "找", "audioFile": "char_zhao.wav"},
+            {"id": "char_chao", "text": "炒", "pinyin": "chǎo", "icon": "item-fry", "speaker": "female_std", "ttsText": "炒", "audioFile": "char_chao.wav"}
+          ]
+        },
+        {
+          "groupId": "char_palatal",
+          "contrast": "舌面音与零声母辨别（j/q/x/y）",
+          "items": [
+            {"id": "char_jia", "text": "家", "pinyin": "jiā", "icon": "item-home", "speaker": "male_std", "ttsText": "家", "audioFile": "char_jia.wav"},
+            {"id": "char_qia", "text": "掐", "pinyin": "qiā", "icon": "item-pinch", "speaker": "male_std", "ttsText": "掐", "audioFile": "char_qia.wav"},
+            {"id": "char_xia", "text": "虾", "pinyin": "xiā", "icon": "item-shrimp", "speaker": "male_std", "ttsText": "虾", "audioFile": "char_xia.wav"},
+            {"id": "char_ya", "text": "鸭", "pinyin": "yā", "icon": "item-duck", "speaker": "male_std", "ttsText": "鸭", "audioFile": "char_ya.wav"}
+          ]
         }
       ],
       "words": [
         {
-          "groupId": "word_fruit",
-          "contrast": "常见水果词汇辨别",
+          "groupId": "word_xiang",
+          "contrast": "同声首字蔬果分辨（香-）",
           "items": [
-            {"id": "word_pingguo", "text": "苹果", "pinyin": "píng guǒ", "icon": "item-apple", "speaker": "female_std", "ttsText": "苹果", "audioFile": "word_pingguo.wav"},
             {"id": "word_xiangjiao", "text": "香蕉", "pinyin": "xiāng jiāo", "icon": "item-banana", "speaker": "female_std", "ttsText": "香蕉", "audioFile": "word_xiangjiao.wav"},
-            {"id": "word_xigua", "text": "西瓜", "pinyin": "xī guā", "icon": "item-watermelon", "speaker": "female_std", "ttsText": "西瓜", "audioFile": "word_xigua.wav"},
-            {"id": "word_caomei", "text": "草莓", "pinyin": "cǎo méi", "icon": "item-strawberry", "speaker": "female_std", "ttsText": "草莓", "audioFile": "word_caomei.wav"}
+            {"id": "word_xiangli", "text": "香梨", "pinyin": "xiāng lí", "icon": "item-pear", "speaker": "female_std", "ttsText": "香梨", "audioFile": "word_xiangli.wav"},
+            {"id": "word_xianggua", "text": "香瓜", "pinyin": "xiāng guā", "icon": "item-melon", "speaker": "female_std", "ttsText": "香瓜", "audioFile": "word_xianggua.wav"},
+            {"id": "word_xianggu", "text": "香菇", "pinyin": "xiāng gū", "icon": "item-mushroom", "speaker": "female_std", "ttsText": "香菇", "audioFile": "word_xianggu.wav"}
           ]
         },
         {
@@ -259,12 +299,42 @@
         },
         {
           "groupId": "word_weather",
-          "contrast": "自然天气日常词语辨别",
+          "contrast": "同声首字天气分辨（大-）",
           "items": [
-            {"id": "word_xiayu", "text": "下雨", "pinyin": "xià yǔ", "icon": "item-rain", "speaker": "male_std", "ttsText": "下雨", "audioFile": "word_xiayu.wav"},
-            {"id": "word_xiaxue", "text": "下雪", "pinyin": "xià xuě", "icon": "item-snow", "speaker": "male_std", "ttsText": "下雪", "audioFile": "word_xiaxue.wav"},
+            {"id": "word_dayu", "text": "大雨", "pinyin": "dà yǔ", "icon": "item-rain", "speaker": "male_std", "ttsText": "大雨", "audioFile": "word_dayu.wav"},
+            {"id": "word_daxue", "text": "大雪", "pinyin": "dà xuě", "icon": "item-snow", "speaker": "male_std", "ttsText": "大雪", "audioFile": "word_daxue.wav"},
             {"id": "word_dafeng", "text": "大风", "pinyin": "dà fēng", "icon": "item-wind", "speaker": "male_std", "ttsText": "大风", "audioFile": "word_dafeng.wav"},
-            {"id": "word_taiyang", "text": "太阳", "pinyin": "tài yáng", "icon": "item-sun", "speaker": "male_std", "ttsText": "太阳", "audioFile": "word_taiyang.wav"}
+            {"id": "word_dawu", "text": "大雾", "pinyin": "dà wù", "icon": "item-fog", "speaker": "male_std", "ttsText": "大雾", "audioFile": "word_dawu.wav"}
+          ]
+        },
+        {
+          "groupId": "word_dian",
+          "contrast": "同声首字电器分辨（电-）",
+          "items": [
+            {"id": "word_dianhua", "text": "电话", "pinyin": "diàn huà", "icon": "item-phone", "speaker": "female_std", "ttsText": "电话", "audioFile": "word_dianhua.wav"},
+            {"id": "word_dianshi", "text": "电视", "pinyin": "diàn shì", "icon": "item-tv", "speaker": "female_std", "ttsText": "电视", "audioFile": "word_dianshi.wav"},
+            {"id": "word_diannao", "text": "电脑", "pinyin": "diàn nǎo", "icon": "item-laptop", "speaker": "female_std", "ttsText": "电脑", "audioFile": "word_diannao.wav"},
+            {"id": "word_dianti", "text": "电梯", "pinyin": "diàn tī", "icon": "item-elevator", "speaker": "female_std", "ttsText": "电梯", "audioFile": "word_dianti.wav"}
+          ]
+        },
+        {
+          "groupId": "word_shu",
+          "contrast": "同声首字学习分辨（书-）",
+          "items": [
+            {"id": "word_shubao", "text": "书包", "pinyin": "shū bāo", "icon": "item-bag", "speaker": "male_std", "ttsText": "书包", "audioFile": "word_shubao.wav"},
+            {"id": "word_shuben", "text": "书本", "pinyin": "shū běn", "icon": "item-notebook", "speaker": "male_std", "ttsText": "书本", "audioFile": "word_shuben.wav"},
+            {"id": "word_shuzhuo", "text": "书桌", "pinyin": "shū zhuō", "icon": "item-desk", "speaker": "male_std", "ttsText": "书桌", "audioFile": "word_shuzhuo.wav"},
+            {"id": "word_shujia", "text": "书架", "pinyin": "shū jià", "icon": "item-bookshelf", "speaker": "male_std", "ttsText": "书架", "audioFile": "word_shujia.wav"}
+          ]
+        },
+        {
+          "groupId": "word_bai",
+          "contrast": "同声首字饮食分辨（白-）",
+          "items": [
+            {"id": "word_baicai", "text": "白菜", "pinyin": "bái cài", "icon": "item-cabbage", "speaker": "female_std", "ttsText": "白菜", "audioFile": "word_baicai.wav"},
+            {"id": "word_baitang", "text": "白糖", "pinyin": "bái táng", "icon": "item-sugar", "speaker": "female_std", "ttsText": "白糖", "audioFile": "word_baitang.wav"},
+            {"id": "word_baimi", "text": "白米", "pinyin": "bái mǐ", "icon": "item-rice", "speaker": "female_std", "ttsText": "白米", "audioFile": "word_baimi.wav"},
+            {"id": "word_baimian", "text": "白面", "pinyin": "bái miàn", "icon": "item-flour", "speaker": "female_std", "ttsText": "白面", "audioFile": "word_baimian.wav"}
           ]
         }
       ],
@@ -297,6 +367,26 @@
             {"id": "sent_umbrella", "text": "出门的时候别忘了带雨伞。", "pinyin": "chū mén de shí hou bié wàng le dài yǔ sǎn", "shortLabel": "出门别忘带雨伞", "icon": "item-umbrella", "speaker": "female_std", "ttsText": "出门的时候别忘了带雨伞。", "audioFile": "sent_umbrella.wav"},
             {"id": "sent_bag", "text": "我的蓝色书包放在椅子上。", "pinyin": "wǒ de lán sè shū bāo fàng zài yǐ zi shàng", "shortLabel": "书包放在椅子上", "icon": "item-bag", "speaker": "female_std", "ttsText": "我的蓝色书包放在椅子上。", "audioFile": "sent_bag.wav"},
             {"id": "sent_sun", "text": "早晨的太阳从东边升起来。", "pinyin": "zǎo chen de tài yáng cóng dōng biān shēng qǐ lái", "shortLabel": "太阳从东边升起", "icon": "item-sun", "speaker": "female_std", "ttsText": "早晨的太阳从东边升起来。", "audioFile": "sent_sun.wav"}
+          ]
+        },
+        {
+          "groupId": "sent_outdoor",
+          "contrast": "户外与运动短句理解",
+          "items": [
+            {"id": "sent_soccer", "text": "哥哥正在操场上踢足球。", "pinyin": "gē ge zhèng zài cāo chǎng shàng tī zú qiú", "shortLabel": "哥哥在操场踢足球", "icon": "item-soccer", "speaker": "male_std", "ttsText": "哥哥正在操场上踢足球。", "audioFile": "sent_soccer.wav"},
+            {"id": "sent_kite", "text": "蓝色的风筝飞得非常高。", "pinyin": "lán sè de fēng zheng fēi de fēi cháng gāo", "shortLabel": "蓝风筝飞得很高", "icon": "item-kite", "speaker": "male_std", "ttsText": "蓝色的风筝飞得非常高。", "audioFile": "sent_kite.wav"},
+            {"id": "sent_flower", "text": "公园里开满了黄色的花朵。", "pinyin": "gōng yuán lǐ kāi mǎn le huáng sè de huā duǒ", "shortLabel": "公园开满黄花", "icon": "item-flower", "speaker": "male_std", "ttsText": "公园里开满了黄色的花朵。", "audioFile": "sent_flower.wav"},
+            {"id": "sent_queue", "text": "大家排着整齐的队伍过马路。", "pinyin": "dà jiā pái zhe zhěng qí de duì wu guò mǎ lù", "shortLabel": "排队整齐过马路", "icon": "item-queue", "speaker": "male_std", "ttsText": "大家排着整齐的队伍过马路。", "audioFile": "sent_queue.wav"}
+          ]
+        },
+        {
+          "groupId": "sent_shop",
+          "contrast": "生活购物与礼貌短句理解",
+          "items": [
+            {"id": "sent_subway", "text": "请问去地铁站怎么走？", "pinyin": "qǐng wèn qù dì tiě zhàn zěn me zǒu", "shortLabel": "请问地铁站怎么走", "icon": "item-subway", "speaker": "female_std", "ttsText": "请问去地铁站怎么走？", "audioFile": "sent_subway.wav"},
+            {"id": "sent_bread", "text": "超市里的新鲜面包刚出炉。", "pinyin": "chāo shì lǐ de xīn xiān miàn bāo gāng chū lú", "shortLabel": "新鲜面包刚出炉", "icon": "item-bread", "speaker": "female_std", "ttsText": "超市里的新鲜面包刚出炉。", "audioFile": "sent_bread.wav"},
+            {"id": "sent_door", "text": "谢谢你帮我把门打开。", "pinyin": "xiè xie nǐ bāng wǒ bǎ mén dǎ kāi", "shortLabel": "谢谢你帮我开门", "icon": "item-door", "speaker": "female_std", "ttsText": "谢谢你帮我把门打开。", "audioFile": "sent_door.wav"},
+            {"id": "sent_grape", "text": "妈妈买回一袋脆甜的葡萄。", "pinyin": "mā ma mǎi huí yí dài cuì tián de pú tao", "shortLabel": "妈妈买回甜葡萄", "icon": "item-grape", "speaker": "female_std", "ttsText": "妈妈买回一袋脆甜的葡萄。", "audioFile": "sent_grape.wav"}
           ]
         }
       ]
@@ -416,6 +506,120 @@
             {"value": "surprise", "label": "惊讶", "icon": "emo-surprise"},
             {"value": "fear", "label": "害怕", "icon": "emo-fear"}
           ]
+        },
+        {
+          "id": "emo_happy_2",
+          "text": "这件事我已经知道了。",
+          "ttsText": "这件事我已经知道了。",
+          "stylePreset": "happy",
+          "instruct": "用高兴欢快、声音上扬的语气朗读这句中性话",
+          "speaker": "female_std",
+          "target": "happy",
+          "audioFile": "emo_neutral_happy.wav",
+          "acousticCue": "即便句子本身是中性表达，开心语气依然呈现更高的整体基频、更大音高波动与明亮起音。",
+          "options": [
+            {"value": "happy", "label": "高兴", "icon": "emo-happy"},
+            {"value": "sad", "label": "悲伤", "icon": "emo-sad"},
+            {"value": "angry", "label": "愤怒", "icon": "emo-angry"},
+            {"value": "calm", "label": "平静", "icon": "emo-calm"},
+            {"value": "surprise", "label": "惊讶", "icon": "emo-surprise"},
+            {"value": "fear", "label": "害怕", "icon": "emo-fear"}
+          ]
+        },
+        {
+          "id": "emo_sad_2",
+          "text": "这件事我已经知道了。",
+          "ttsText": "这件事我已经知道了。",
+          "stylePreset": "sad",
+          "instruct": "用失落叹气、语速沉缓、低落悲伤的语气朗读这句中性话",
+          "speaker": "female_std",
+          "target": "sad",
+          "audioFile": "emo_neutral_sad.wav",
+          "acousticCue": "听较低的整体音高和较慢的语速，留意句末的下沉。",
+          "options": [
+            {"value": "happy", "label": "高兴", "icon": "emo-happy"},
+            {"value": "sad", "label": "悲伤", "icon": "emo-sad"},
+            {"value": "angry", "label": "愤怒", "icon": "emo-angry"},
+            {"value": "calm", "label": "平静", "icon": "emo-calm"},
+            {"value": "surprise", "label": "惊讶", "icon": "emo-surprise"},
+            {"value": "fear", "label": "害怕", "icon": "emo-fear"}
+          ]
+        },
+        {
+          "id": "emo_angry_2",
+          "text": "这件事我已经知道了。",
+          "ttsText": "这件事我已经知道了。",
+          "stylePreset": "angry",
+          "instruct": "用生硬急促、重音压迫、不耐烦的愤怒语气朗读这句中性话",
+          "speaker": "female_std",
+          "target": "angry",
+          "audioFile": "emo_neutral_angry.wav",
+          "acousticCue": "同一句话在愤怒状态下能量突然集中于辅音爆破段，语速加快且音调生硬急落。",
+          "options": [
+            {"value": "happy", "label": "高兴", "icon": "emo-happy"},
+            {"value": "sad", "label": "悲伤", "icon": "emo-sad"},
+            {"value": "angry", "label": "愤怒", "icon": "emo-angry"},
+            {"value": "calm", "label": "平静", "icon": "emo-calm"},
+            {"value": "surprise", "label": "惊讶", "icon": "emo-surprise"},
+            {"value": "fear", "label": "害怕", "icon": "emo-fear"}
+          ]
+        },
+        {
+          "id": "emo_calm_2",
+          "text": "这件事我已经知道了。",
+          "ttsText": "这件事我已经知道了。",
+          "stylePreset": "calm",
+          "instruct": "用平稳淡定、不带情绪起伏的陈述语气朗读这句中性话",
+          "speaker": "female_std",
+          "target": "calm",
+          "audioFile": "emo_neutral_calm.wav",
+          "acousticCue": "平静语调下基频轨迹平缓自然，词间音量均匀，无刻意夸张的突降或拔高。",
+          "options": [
+            {"value": "happy", "label": "高兴", "icon": "emo-happy"},
+            {"value": "sad", "label": "悲伤", "icon": "emo-sad"},
+            {"value": "angry", "label": "愤怒", "icon": "emo-angry"},
+            {"value": "calm", "label": "平静", "icon": "emo-calm"},
+            {"value": "surprise", "label": "惊讶", "icon": "emo-surprise"},
+            {"value": "fear", "label": "害怕", "icon": "emo-fear"}
+          ]
+        },
+        {
+          "id": "emo_surprise_2",
+          "text": "这件事我已经知道了。",
+          "ttsText": "这件事我已经知道了。",
+          "stylePreset": "surprise",
+          "instruct": "用出乎意料、惊喜拔高的惊讶语气说",
+          "speaker": "female_std",
+          "target": "surprise",
+          "audioFile": "emo_neutral_surprise.wav",
+          "acousticCue": "听明显拔高的音调，留意句末音高的变化。",
+          "options": [
+            {"value": "happy", "label": "高兴", "icon": "emo-happy"},
+            {"value": "sad", "label": "悲伤", "icon": "emo-sad"},
+            {"value": "angry", "label": "愤怒", "icon": "emo-angry"},
+            {"value": "calm", "label": "平静", "icon": "emo-calm"},
+            {"value": "surprise", "label": "惊讶", "icon": "emo-surprise"},
+            {"value": "fear", "label": "害怕", "icon": "emo-fear"}
+          ]
+        },
+        {
+          "id": "emo_fear_2",
+          "text": "这件事我已经知道了。",
+          "ttsText": "这件事我已经知道了。",
+          "stylePreset": "fear",
+          "instruct": "用紧张屏息、声带微颤、担心的害怕语气说",
+          "speaker": "female_std",
+          "target": "fear",
+          "audioFile": "emo_neutral_fear.wav",
+          "acousticCue": "听声音中的轻微颤动和紧张感，比较它和惊讶的语气。",
+          "options": [
+            {"value": "happy", "label": "高兴", "icon": "emo-happy"},
+            {"value": "sad", "label": "悲伤", "icon": "emo-sad"},
+            {"value": "angry", "label": "愤怒", "icon": "emo-angry"},
+            {"value": "calm", "label": "平静", "icon": "emo-calm"},
+            {"value": "surprise", "label": "惊讶", "icon": "emo-surprise"},
+            {"value": "fear", "label": "害怕", "icon": "emo-fear"}
+          ]
         }
       ],
       "focus": [
@@ -485,6 +689,74 @@
             {"value": "when", "label": "强调“何时去”（明天早上）", "icon": "focus-when"},
             {"value": "how", "label": "强调“怎么去”（坐火车）", "icon": "focus-how"},
             {"value": "where", "label": "强调“去哪里”（北京）", "icon": "focus-where"}
+          ]
+        },
+        {
+          "id": "focus_who_2",
+          "text": "周末下午爸爸和哥哥骑单车去海边。",
+          "ttsText": "周末下午，是爸爸和哥哥，骑单车去海边。",
+          "stylePreset": "focus_early",
+          "instruct": "重读强调人物「爸爸和哥哥」",
+          "speaker": "male_std",
+          "target": "who",
+          "audioFile": "focus_who_2.wav",
+          "acousticCue": "焦点重音落在“爸爸和哥哥”，人物词语的音高与字长明显突出。",
+          "options": [
+            {"value": "who", "label": "强调“谁去”（爸爸和哥哥）", "icon": "focus-who"},
+            {"value": "when", "label": "强调“何时去”（周末下午）", "icon": "focus-when"},
+            {"value": "how", "label": "强调“怎么去”（骑单车）", "icon": "focus-how"},
+            {"value": "where", "label": "强调“去哪里”（海边）", "icon": "focus-where"}
+          ]
+        },
+        {
+          "id": "focus_when_2",
+          "text": "周末下午爸爸和哥哥骑单车去海边。",
+          "ttsText": "周末下午！爸爸和哥哥骑单车去海边。",
+          "stylePreset": "focus_head",
+          "instruct": "重读强调时间「周末下午」",
+          "speaker": "male_std",
+          "target": "when",
+          "audioFile": "focus_when_2.wav",
+          "acousticCue": "句首时间词“周末下午”音高拔高、能量突出，随后自然压低过渡。",
+          "options": [
+            {"value": "who", "label": "强调“谁去”（爸爸和哥哥）", "icon": "focus-who"},
+            {"value": "when", "label": "强调“何时去”（周末下午）", "icon": "focus-when"},
+            {"value": "how", "label": "强调“怎么去”（骑单车）", "icon": "focus-how"},
+            {"value": "where", "label": "强调“去哪里”（海边）", "icon": "focus-where"}
+          ]
+        },
+        {
+          "id": "focus_how_2",
+          "text": "周末下午爸爸和哥哥骑单车去海边。",
+          "ttsText": "周末下午爸爸和哥哥，骑单车，去海边。",
+          "stylePreset": "focus_mid",
+          "instruct": "重读强调方式「骑单车」",
+          "speaker": "male_std",
+          "target": "how",
+          "audioFile": "focus_how_2.wav",
+          "acousticCue": "句中动作“骑单车”前后略停并加重，声学能量峰值落在方式成分上。",
+          "options": [
+            {"value": "who", "label": "强调“谁去”（爸爸和哥哥）", "icon": "focus-who"},
+            {"value": "when", "label": "强调“何时去”（周末下午）", "icon": "focus-when"},
+            {"value": "how", "label": "强调“怎么去”（骑单车）", "icon": "focus-how"},
+            {"value": "where", "label": "强调“去哪里”（海边）", "icon": "focus-where"}
+          ]
+        },
+        {
+          "id": "focus_where_2",
+          "text": "周末下午爸爸和哥哥骑单车去海边。",
+          "ttsText": "周末下午爸爸和哥哥骑单车去，海边！",
+          "stylePreset": "focus_tail",
+          "instruct": "重读强调地点「海边」",
+          "speaker": "male_std",
+          "target": "where",
+          "audioFile": "focus_where_2.wav",
+          "acousticCue": "句尾地点“海边”音高扩展明显、尾音饱满拖长，形成焦尾强调。",
+          "options": [
+            {"value": "who", "label": "强调“谁去”（爸爸和哥哥）", "icon": "focus-who"},
+            {"value": "when", "label": "强调“何时去”（周末下午）", "icon": "focus-when"},
+            {"value": "how", "label": "强调“怎么去”（骑单车）", "icon": "focus-how"},
+            {"value": "where", "label": "强调“去哪里”（海边）", "icon": "focus-where"}
           ]
         }
       ],
@@ -828,6 +1100,72 @@
             {"value": "pause_a", "label": "小猫和｜小狗的玩具（小猫 + 玩具）", "icon": "pros-pause-a"},
             {"value": "pause_b", "label": "小猫｜和小狗的玩具（二者共同的玩具）", "icon": "pros-pause-b"}
           ]
+        },
+        {
+          "id": "pros_stmt_2",
+          "scenario": "句调辨别 · 同字靠句末音高判断",
+          "text": "你明天去图书馆",
+          "ttsText": "你明天去图书馆。",
+          "stylePreset": "calm",
+          "instruct": "用平稳下落的陈述语调告知安排",
+          "speaker": "male_std",
+          "target": "statement",
+          "audioFile": "pros_stmt_2.wav",
+          "acousticCue": "陈述句尾字“馆”稳健回落，基频无明显上扬转折。",
+          "options": [
+            {"value": "statement", "label": "陈述句（告知事实）", "icon": "pros-statement"},
+            {"value": "question", "label": "疑问句（求证询问）", "icon": "pros-question"}
+          ]
+        },
+        {
+          "id": "pros_ques_2",
+          "scenario": "句调辨别 · 同字靠句末音高判断",
+          "text": "你明天去图书馆",
+          "ttsText": "你明天，去图书馆？",
+          "stylePreset": "question",
+          "instruct": "不加“吗”字，用句末明显升调问出确认感",
+          "speaker": "male_std",
+          "target": "question",
+          "audioFile": "pros_ques_2.wav",
+          "acousticCue": "句末“图书馆”基频显著抬升，传递典型的语调疑问意图。",
+          "options": [
+            {"value": "statement", "label": "陈述句（告知事实）", "icon": "pros-statement"},
+            {"value": "question", "label": "疑问句（求证询问）", "icon": "pros-question"}
+          ]
+        },
+        {
+          "id": "pros_pause_3a",
+          "scenario": "断句消歧 · 听停顿位置判断语义",
+          "revealScenario": "切分位置：老师说｜班长没来（老师认为班长没有来）。",
+          "text": "老师说班长没来",
+          "ttsText": "老师说——班长没来。",
+          "stylePreset": "calm",
+          "instruct": "在「老师说」后面明显停顿",
+          "speaker": "female_std",
+          "target": "pause_a",
+          "audioFile": "pros_pause_3a.wav",
+          "acousticCue": "停顿在“说”之后，表明“班长没来”是老师转述的内容。",
+          "options": [
+            {"value": "pause_a", "label": "老师说｜班长没来（老师说班长缺席）", "icon": "pros-pause-a"},
+            {"value": "pause_b", "label": "老师｜说班长没来（提醒老师某人说班长缺席）", "icon": "pros-pause-b"}
+          ]
+        },
+        {
+          "id": "pros_pause_3b",
+          "scenario": "断句消歧 · 听停顿位置判断语义",
+          "revealScenario": "切分位置：老师｜说班长没来（呼唤老师告知有人说班长没来）。",
+          "text": "老师说班长没来",
+          "ttsText": "老师！说班长没来。",
+          "stylePreset": "calm",
+          "instruct": "在「老师」后面停顿，连读「说班长没来」",
+          "speaker": "female_std",
+          "target": "pause_b",
+          "audioFile": "pros_pause_3b.wav",
+          "acousticCue": "停顿切分在“老师”之后，使“老师”成为呼语、“说”字与后半句连贯。",
+          "options": [
+            {"value": "pause_a", "label": "老师说｜班长没来（老师说班长缺席）", "icon": "pros-pause-a"},
+            {"value": "pause_b", "label": "老师｜说班长没来（提醒老师某人说班长缺席）", "icon": "pros-pause-b"}
+          ]
         }
       ],
       "talker": [
@@ -1031,6 +1369,74 @@
           "target": "laugh",
           "audioFile": "vq_laugh_1.wav",
           "acousticCue": "带笑意说话伴随句首/词间脉冲式哈哈笑声气息、音高轻跃上扬。",
+          "options": [
+            {"value": "normal", "label": "正常说话", "icon": "vq-normal"},
+            {"value": "whisper", "label": "悄悄话（耳语）", "icon": "vq-whisper"},
+            {"value": "shout", "label": "大声喊叫", "icon": "vq-shout"},
+            {"value": "laugh", "label": "带笑意说话", "icon": "vq-laugh"}
+          ]
+        },
+        {
+          "id": "vq_normal_2",
+          "scenario": "发声态辨别 · 听音色与发声方式",
+          "text": "今天晚上的月亮真圆呀。",
+          "ttsText": "今天晚上的月亮真圆呀。",
+          "stylePreset": "calm",
+          "speaker": "male_std",
+          "target": "normal",
+          "audioFile": "vq_normal_2.wav",
+          "acousticCue": "正常发声周期性强，低中频共振峰稳定，自然流畅。",
+          "options": [
+            {"value": "normal", "label": "正常说话", "icon": "vq-normal"},
+            {"value": "whisper", "label": "悄悄话（耳语）", "icon": "vq-whisper"},
+            {"value": "shout", "label": "大声喊叫", "icon": "vq-shout"},
+            {"value": "laugh", "label": "带笑意说话", "icon": "vq-laugh"}
+          ]
+        },
+        {
+          "id": "vq_whisper_2",
+          "scenario": "发声态辨别 · 听音色与发声方式",
+          "text": "今天晚上的月亮真圆呀。",
+          "ttsText": "嘘，今天晚上的月亮真圆呀。",
+          "stylePreset": "whisper",
+          "speaker": "male_std",
+          "target": "whisper",
+          "audioFile": "vq_whisper_2.wav",
+          "acousticCue": "耳语无声带基频振动，呈现典型清气声与高频共振峰调制。",
+          "options": [
+            {"value": "normal", "label": "正常说话", "icon": "vq-normal"},
+            {"value": "whisper", "label": "悄悄话（耳语）", "icon": "vq-whisper"},
+            {"value": "shout", "label": "大声喊叫", "icon": "vq-shout"},
+            {"value": "laugh", "label": "带笑意说话", "icon": "vq-laugh"}
+          ]
+        },
+        {
+          "id": "vq_shout_2",
+          "scenario": "发声态辨别 · 听音色与发声方式",
+          "text": "今天晚上的月亮真圆呀。",
+          "ttsText": "喂！看天上！今天晚上的月亮真圆呀！",
+          "stylePreset": "shout",
+          "speaker": "female_std",
+          "target": "shout",
+          "audioFile": "vq_shout_2.wav",
+          "acousticCue": "喊叫状态下基频与高频能量急剧抬升，语音压缩饱满有冲击力。",
+          "options": [
+            {"value": "normal", "label": "正常说话", "icon": "vq-normal"},
+            {"value": "whisper", "label": "悄悄话（耳语）", "icon": "vq-whisper"},
+            {"value": "shout", "label": "大声喊叫", "icon": "vq-shout"},
+            {"value": "laugh", "label": "带笑意说话", "icon": "vq-laugh"}
+          ]
+        },
+        {
+          "id": "vq_laugh_2",
+          "scenario": "发声态辨别 · 听音色与发声方式",
+          "text": "今天晚上的月亮真圆呀。",
+          "ttsText": "哈哈，真好看，今天晚上的月亮真圆呀！",
+          "stylePreset": "laugh",
+          "speaker": "male_std",
+          "target": "laugh",
+          "audioFile": "vq_laugh_2.wav",
+          "acousticCue": "笑声伴随发声具有明显的短促气息脉冲与欢快上扬音高波动。",
           "options": [
             {"value": "normal", "label": "正常说话", "icon": "vq-normal"},
             {"value": "whisper", "label": "悄悄话（耳语）", "icon": "vq-whisper"},

@@ -128,7 +128,8 @@ function toneMarks(pinyin) {
 function articulationCanvas(canvas, width, height) {
   const ctx = canvas.getContext("2d");
   if (!ctx) return null;
-  const density = Math.min(window.devicePixelRatio || 1, 3);
+  const cssScale = canvas.clientWidth ? Math.max(1, Math.min(2.6, canvas.clientWidth / width)) : 1;
+  const density = Math.min((window.devicePixelRatio || 1) * cssScale, 4);
   const pixelWidth = Math.round(width * density), pixelHeight = Math.round(height * density);
   if (canvas.width !== pixelWidth || canvas.height !== pixelHeight) {
     canvas.width = pixelWidth;
@@ -388,6 +389,33 @@ function createArticulation(panel, onSeek, beforeWordPlayback, callbacks = {}) {
   let wordStages = [], wordPosition = 0, wordFrame = 0, wordPaused = false;
   let wordLoopEnabled = false, wordLoopTimer = 0;
   let referenceClip = null, wordRanges = [], wordClip = null, wordPlayback = null;
+  let mirror = null, mirrorStageButtons = [], mirrorSyllableButtons = [];
+
+  function syncMirrorSyllables() {
+    if (!mirror?.syllableList) return;
+    mirrorSyllableButtons = tracks.map(({character, pinyin}, syllable) => {
+      const item = createButton(character + (pinyin ? " " + toneMarks(pinyin) : ""), () => selectAndPlayWord(syllable));
+      const reading = document.createElement("small");
+      reading.textContent = toneMarks(pinyin) || "—";
+      item.append(character, reading);
+      if (syllable === activeSyllable) item.setAttribute("aria-current", "true");
+      if (syllableButtons[syllable]?.dataset.scoreState) {
+        item.dataset.scoreState = syllableButtons[syllable].dataset.scoreState;
+      }
+      return item;
+    });
+    mirror.syllableList.replaceChildren(...mirrorSyllableButtons);
+  }
+
+  function syncMirrorStages(phases) {
+    if (!mirror?.stageList) return;
+    mirrorStageButtons = (phases || []).map(({label}, part) => {
+      const item = createButton(label, () => inspectStage(activeSyllable, part));
+      item.textContent = label;
+      return item;
+    });
+    mirror.stageList.replaceChildren(...mirrorStageButtons);
+  }
 
   function createButton(label, click) {
     const item = document.createElement("button");
@@ -426,12 +454,18 @@ function createArticulation(panel, onSeek, beforeWordPlayback, callbacks = {}) {
       }
     }
     syncWordProgress();
-    if (!wordClip) {
-      wordPlay.textContent = "本字暂无克隆音频";
-      return;
-    }
-    wordPlay.textContent = wordPlayback ? "暂停本字" : wordPaused ? "继续本字"
+    wordPlay.textContent = !wordClip ? "本字暂无克隆音频"
+      : wordPlayback ? "暂停本字" : wordPaused ? "继续本字"
       : wordPosition ? "重播本字" : "播放本字";
+    if (mirror?.wordPlay) {
+      mirror.wordPlay.disabled = !wordSelected || !wordClip;
+      mirror.wordPlay.textContent = !wordSelected ? "请先点击下方单字" : wordPlay.textContent;
+    }
+    if (mirror?.wordLoop) {
+      mirror.wordLoop.disabled = !wordSelected || !wordClip;
+      mirror.wordLoop.setAttribute("aria-pressed", String(wordLoopEnabled));
+      mirror.wordLoop.textContent = wordLoopBtn?.textContent || (wordLoopEnabled ? "停止循环" : "单字循环");
+    }
   }
 
   function stopWordPlayback() {
@@ -493,6 +527,12 @@ function createArticulation(panel, onSeek, beforeWordPlayback, callbacks = {}) {
       return item;
     });
     stageList.replaceChildren(...stageButtons);
+    for (const [i, btn] of mirrorSyllableButtons.entries()) {
+      if (i === syllable) btn.setAttribute("aria-current", "true");
+      else btn.removeAttribute("aria-current");
+    }
+    syncMirrorStages(phases);
+    if (mirror?.reading) mirror.reading.textContent = currentReading.textContent;
     callbacks.onSyllableSelect?.(syllable, wordSelected ? "word" : "sentence");
   }
 
@@ -503,16 +543,30 @@ function createArticulation(panel, onSeek, beforeWordPlayback, callbacks = {}) {
       if (i === stage.part) item.setAttribute("aria-current", "step");
       else item.removeAttribute("aria-current");
     }
+    for (const [i, item] of mirrorStageButtons.entries()) {
+      if (i === stage.part) item.setAttribute("aria-current", "step");
+      else item.removeAttribute("aria-current");
+    }
     action.textContent = stage.title;
     action.classList.toggle("aspirating", stage.flow === "aspiration");
     instruction.textContent = stage.detail;
+    if (mirror?.action) {
+      mirror.action.textContent = stage.title;
+      mirror.action.classList.toggle("aspirating", stage.flow === "aspiration");
+    }
+    if (mirror?.instruction) mirror.instruction.textContent = stage.detail;
   }
 
   function draw() {
     const stages = wordSelected ? wordStages : sentenceStages;
+    const mirrorActive = Boolean(mirror && (!mirror.isOpen || mirror.isOpen()));
+    const mirrorSide = mirrorActive && mirror.sideCanvas?.clientWidth ? mirror.sideCanvas : null;
+    const mirrorFront = mirrorActive && mirror.frontCanvas?.clientWidth ? mirror.frontCanvas : null;
     if (!stages.length) {
       paintArticulation(sideCanvas, ARTICULATION_REST, undefined, profile);
       paintFrontArticulation(frontCanvas, ARTICULATION_REST, frontModel);
+      if (mirrorSide) paintArticulation(mirrorSide, ARTICULATION_REST, undefined, profile);
+      if (mirrorFront) paintFrontArticulation(mirrorFront, ARTICULATION_REST, frontModel);
       return;
     }
     const position = wordSelected ? wordPosition : sentenceStart + sentenceProgress * (sentenceEnd - sentenceStart);
@@ -532,6 +586,8 @@ function createArticulation(panel, onSeek, beforeWordPlayback, callbacks = {}) {
     const activeParts = current.part >= 0 ? activeAnatomyParts(current.pose, current.marker, current.flow) : new Set();
     paintArticulation(sideCanvas, pose, marker, profile, current.flow, flowProgress, activeParts);
     paintFrontArticulation(frontCanvas, pose, frontModel, current.flow, flowProgress);
+    if (mirrorSide) paintArticulation(mirrorSide, pose, marker, profile, current.flow, flowProgress, activeParts);
+    if (mirrorFront) paintFrontArticulation(mirrorFront, pose, frontModel, current.flow, flowProgress);
     if (wordSelected) syncWordProgress();
   }
 
@@ -647,6 +703,7 @@ function createArticulation(panel, onSeek, beforeWordPlayback, callbacks = {}) {
         state = score >= 80 ? "pass" : score < 60 ? "attention" : "mid";
       }
       button.dataset.scoreState = state;
+      if (mirrorSyllableButtons[index]) mirrorSyllableButtons[index].dataset.scoreState = state;
     }
   }
 
@@ -709,24 +766,46 @@ function createArticulation(panel, onSeek, beforeWordPlayback, callbacks = {}) {
       return item;
     });
     syllableList.replaceChildren(...syllableButtons);
+    syncMirrorSyllables();
     if (!tracks.length) {
       currentReading.textContent = "";
       action.textContent = "等待发音文本";
       action.classList.remove("aspirating");
       instruction.textContent = "选择一条带普通话注音的录音后，可查看动作。";
+      if (mirror?.reading) mirror.reading.textContent = "";
+      if (mirror?.action) mirror.action.textContent = "等待发音文本";
+      if (mirror?.instruction) mirror.instruction.textContent = instruction.textContent;
     }
     syncWordButton();
     draw();
   }
 
-  wordPlay.addEventListener("click", playWord);
-  if (wordLoopBtn) {
-    wordLoopBtn.addEventListener("click", () => {
-      wordLoopEnabled = !wordLoopEnabled;
-      if (!wordLoopEnabled) clearWordLoopTimer();
-      syncWordButton();
-    });
+  function setZoomMirror(config) {
+    mirror = config;
+    if (!mirror) return;
+    syncMirrorSyllables();
+    if (activeSyllable >= 0 && tracks[activeSyllable]) {
+      const track = tracks[activeSyllable];
+      syncMirrorStages(wordSelected ? track.wordPhases : track.phases);
+      if (mirror.reading) mirror.reading.textContent = currentReading.textContent;
+      if (mirror.action) {
+        mirror.action.textContent = action.textContent;
+        mirror.action.classList.toggle("aspirating", action.classList.contains("aspirating"));
+      }
+      if (mirror.instruction) mirror.instruction.textContent = instruction.textContent;
+    }
+    syncWordButton();
+    draw();
   }
+
+  function toggleWordLoop() {
+    wordLoopEnabled = !wordLoopEnabled;
+    if (!wordLoopEnabled) clearWordLoopTimer();
+    syncWordButton();
+  }
+
+  wordPlay.addEventListener("click", playWord);
+  wordLoopBtn?.addEventListener("click", toggleWordLoop);
   wordAudio.addEventListener("ended", finishWordPlayback);
   profile.addEventListener("load", draw);
   frontModel.addEventListener("load", draw);
@@ -740,6 +819,10 @@ function createArticulation(panel, onSeek, beforeWordPlayback, callbacks = {}) {
     selectAndPlayWord,
     replayCurrentWord,
     setScoreBadges,
+    setZoomMirror,
+    toggleWordPlay: playWord,
+    toggleWordLoop,
+    redraw: draw,
     getActiveSyllable: () => activeSyllable,
     isWordSelected: () => wordSelected
   };

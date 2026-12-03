@@ -142,10 +142,10 @@ function createAudiometryAudio() {
     const input = srcBuffer.getChannelData(0);
     if (input.length < sr * 0.08) return srcBuffer;
 
-    const winLen = Math.round(0.024 * sr) & ~1;
-    const ha = winLen >> 1; // 50% overlap synthesis hop
+    const winLen = Math.round(0.036 * sr) & ~1;
+    const ha = winLen >> 1; // 50% overlap synthesis hop (18ms)
     const hsNom = ha * clampedRate;
-    const search = Math.round(0.008 * sr);
+    const search = Math.round(0.015 * sr);
 
     const hann = new Float32Array(winLen);
     for (let i = 0; i < winLen; i++) {

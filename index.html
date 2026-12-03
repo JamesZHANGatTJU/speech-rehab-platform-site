@@ -5,11 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark">
   <title>面向聋人语音的发音评测、可视化及康复训练平台</title>
-  <script defer src="./acoustics.js?v=20261202"></script>
-  <script defer src="./articulation-front.js?v=20261202"></script>
-  <script defer src="./articulation.js?v=20261203"></script>
-  <script defer src="./assessment.js?v=20261202"></script>
-  <script defer src="./comparison.js?v=20261202"></script>
+  <script defer src="./acoustics.js?v=20261204-1"></script>
+  <script defer src="./articulation-front.js?v=20261204-1"></script>
+  <script defer src="./articulation.js?v=20261204-1"></script>
+  <script defer src="./assessment.js?v=20261204-1"></script>
+  <script defer src="./comparison.js?v=20261204-1"></script>
   <style>
     :root {
       color-scheme: dark;
@@ -415,12 +415,181 @@
       align-items: center;
       gap: 6px;
     }
-    .articulation-word-play, .articulation-word-loop {
+    .articulation-word-play, .articulation-word-loop, .articulation-zoom-btn {
       min-block-size: 28px;
       padding: 3px 9px;
       font-size: 12px;
       white-space: nowrap;
       border-radius: 7px;
+    }
+    .articulation-zoom-btn {
+      color: var(--original-ink);
+      border-color: rgb(89 234 255 / .45);
+      background: rgb(16 42 74 / .82);
+    }
+    .articulation-view { cursor: zoom-in; }
+    .articulation-modal:not([open]) { display: none; }
+    .articulation-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 80;
+      display: grid;
+      place-items: center;
+      padding: clamp(12px, 2.4vw, 28px);
+      margin: 0;
+      width: 100%;
+      height: 100%;
+      max-width: none;
+      max-height: none;
+      border: 0;
+      color: inherit;
+      background: rgb(3 7 18 / .82);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+    }
+    .art-modal-card {
+      width: min(1160px, 100%);
+      max-height: 92vh;
+      overflow-y: auto;
+      display: grid;
+      gap: 12px;
+      padding: clamp(14px, 2vw, 22px);
+      border-radius: 16px;
+      border: 1.5px solid var(--motion-accent);
+      background: radial-gradient(ellipse at 12% 0%, rgb(147 84 211 / .22), transparent 55%), #0a1326;
+      box-shadow: 0 24px 64px rgb(0 4 18 / .8);
+    }
+    .art-modal-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px 14px;
+    }
+    .art-modal-title-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 8px 14px;
+    }
+    .art-modal-title-wrap h2 { color: var(--motion-accent); font-size: 18px; }
+    .art-modal-reading { color: var(--original-ink); font-size: 18px; font-weight: 700; }
+    .art-modal-tools {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .art-view-seg {
+      display: inline-flex;
+      padding: 2px;
+      gap: 2px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: #0e1a32;
+    }
+    .art-view-seg button {
+      min-height: 28px;
+      padding: 2px 10px;
+      font-size: 12px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+    }
+    .art-view-seg button[aria-pressed="true"] {
+      color: #f4e8ff;
+      background: #3b2d5b;
+      border-color: var(--motion-accent);
+    }
+    .art-modal-close {
+      min-height: 30px;
+      padding: 3px 12px;
+      font-size: 12.5px;
+      border-color: rgb(255 142 164 / .45);
+      color: #ffd5de;
+      background: rgb(62 24 40 / .6);
+    }
+    .art-modal-canvases {
+      display: grid;
+      grid-template-columns: minmax(0, 1.46fr) minmax(0, 1fr);
+      gap: 14px;
+      align-items: stretch;
+    }
+    .art-modal-canvases[data-view-mode="side"] { grid-template-columns: minmax(0, 1fr); }
+    .art-modal-canvases[data-view-mode="side"] .art-modal-fig-front { display: none; }
+    .art-modal-canvases[data-view-mode="front"] { grid-template-columns: minmax(0, 1fr); }
+    .art-modal-canvases[data-view-mode="front"] .art-modal-fig-side { display: none; }
+    .art-modal-fig {
+      margin: 0;
+      display: grid;
+      gap: 6px;
+      padding: 10px;
+      border-radius: 12px;
+      border: 1px solid rgb(197 170 255 / .24);
+      background: radial-gradient(ellipse at 57% 45%, #2b3259, #091022 80%);
+    }
+    .art-modal-fig canvas {
+      width: 100%;
+      max-height: 50vh;
+      aspect-ratio: 440 / 270;
+      object-fit: contain;
+      display: block;
+      margin: 0 auto;
+    }
+    .art-modal-fig-front canvas { aspect-ratio: 300 / 270; max-width: 520px; }
+    .art-modal-fig figcaption { color: var(--muted); font-size: 12px; text-align: center; }
+    .art-modal-info {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 8px 14px;
+      align-items: center;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid rgb(120 175 245 / .22);
+      background: #0d1930;
+    }
+    .art-modal-action { font-size: 14px; font-weight: 700; color: #ffffff; }
+    .art-modal-action.aspirating { color: var(--original-ink); }
+    .art-modal-instruction { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+    .art-modal-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px 12px;
+    }
+    .art-modal-playbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+    .art-modal-stages, .art-modal-syllables {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+    .art-modal-stages button, .art-modal-syllables button {
+      min-height: 28px;
+      padding: 3px 8px;
+      font-size: 12px;
+      background: #171e38;
+      border-color: #463a68;
+    }
+    .art-modal-syllables button {
+      display: grid;
+      justify-items: center;
+      min-width: 34px;
+      position: relative;
+    }
+    .art-modal-syllables small { color: var(--muted); font-size: 10px; line-height: 1.1; }
+    .art-modal-card button[aria-current] {
+      background: #3b2d5b;
+      color: #f4e8ff;
+      border-color: var(--motion-accent);
+    }
+    @media (max-width: 780px) {
+      .art-modal-canvases, .art-modal-info { grid-template-columns: minmax(0, 1fr); }
     }
     .articulation-word-play {
       color: #f4e8ff;
@@ -1098,6 +1267,7 @@
           <div class="articulation-head">
             <h2 id="articulation-title">普通话发音器官动画</h2>
             <div class="articulation-actions">
+              <button type="button" class="articulation-zoom-btn" id="articulation-zoom-open" title="放大查看正面与侧面发音器官运动">放大查看</button>
               <button type="button" class="articulation-word-loop" hidden aria-pressed="false" title="开启后反复循环播放当前单字">单字循环</button>
               <button type="button" class="articulation-word-play" hidden disabled>播放本字</button>
             </div>
@@ -1130,5 +1300,58 @@
       </div>
     </div>
   </main>
+
+  <dialog class="articulation-modal" id="articulation-modal" aria-labelledby="art-modal-title">
+    <div class="art-modal-card">
+      <div class="art-modal-head">
+        <div class="art-modal-title-wrap">
+          <h2 id="art-modal-title">发音器官运动高清放大观察</h2>
+          <span class="art-modal-reading" id="art-modal-reading"></span>
+        </div>
+        <div class="art-modal-tools">
+          <div class="art-view-seg" role="group" aria-label="视角切换">
+            <button type="button" data-art-view="both" aria-pressed="true">双图并排</button>
+            <button type="button" data-art-view="side" aria-pressed="false">仅看侧面剖面</button>
+            <button type="button" data-art-view="front" aria-pressed="false">仅看正面口型</button>
+          </div>
+          <button type="button" class="art-modal-close" id="art-modal-close" autofocus>关闭</button>
+        </div>
+      </div>
+      <div class="art-modal-canvases" id="art-modal-canvases" data-view-mode="both">
+        <figure class="art-modal-fig art-modal-fig-side">
+          <canvas id="art-modal-side-canvas" width="440" height="270" aria-hidden="true"></canvas>
+          <figcaption>侧脸 · 口腔剖面（舌尖 / 硬腭 / 软腭 / 气流通路）</figcaption>
+        </figure>
+        <figure class="art-modal-fig art-modal-fig-front">
+          <canvas id="art-modal-front-canvas" width="300" height="270" aria-hidden="true"></canvas>
+          <figcaption>正脸 · 唇形圆展与下颌开口度</figcaption>
+        </figure>
+      </div>
+      <div class="art-modal-info">
+        <div>
+          <p class="art-modal-action" id="art-modal-action">准备观察</p>
+          <p class="art-modal-instruction" id="art-modal-instruction">选择下方单字或播放整句参考音，近距离观察舌位与唇形运动。</p>
+        </div>
+        <div class="art-modal-stages" id="art-modal-stages" role="group" aria-label="发音动作阶段"></div>
+      </div>
+      <div class="art-modal-controls">
+        <div class="art-modal-playbar">
+          <button type="button" class="articulation-word-play" id="art-modal-word-play">播放本字</button>
+          <button type="button" class="articulation-word-loop" id="art-modal-word-loop" aria-pressed="false">单字循环</button>
+          <button type="button" id="art-modal-sentence-play">播放整句参考音</button>
+          <label class="reference-rate">
+            <span>整句语速</span>
+            <select id="art-modal-rate">
+              <option value="1">1×</option>
+              <option value="0.85">0.85×</option>
+              <option value="0.75">0.75×</option>
+              <option value="0.5">0.5×</option>
+            </select>
+          </label>
+        </div>
+        <div class="art-modal-syllables" id="art-modal-syllables" role="group" aria-label="选择观察单字"></div>
+      </div>
+    </div>
+  </dialog>
 </body>
 </html>
