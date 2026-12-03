@@ -99,7 +99,7 @@
   }
 
   function audioUrl(file) {
-    return "./audiometry-audio/" + file + "?v=20261203";
+    return "./audiometry-audio/" + file + "?v=20261203-2";
   }
 
   function buildLing7Trials() {
@@ -1726,7 +1726,7 @@
 
   async function init() {
     try {
-      const resp = await fetch("./audiometry-bank.json?v=20261203");
+      const resp = await fetch("./audiometry-bank.json?v=20261203-2");
       if (!resp.ok) throw new Error("无法加载测听题库清单");
       state.bank = await resp.json();
       buildLing7Trials();
