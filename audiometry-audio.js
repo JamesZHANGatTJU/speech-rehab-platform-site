@@ -134,87 +134,15 @@ function createAudiometryAudio() {
     return entry;
   }
 
-  // WSOLA pitch-preserving time-stretch so slow mode (e.g. 0.75x) keeps natural F0 and Mandarin tones intact.
-  function wsolaTimeStretch(audioCtx, srcBuffer, rate) {
-    const clampedRate = Math.min(1.5, Math.max(0.5, rate));
-    if (Math.abs(clampedRate - 1.0) < 0.01) return srcBuffer;
-    const sr = srcBuffer.sampleRate;
-    const input = srcBuffer.getChannelData(0);
-    if (input.length < sr * 0.08) return srcBuffer;
-
-    const winLen = Math.round(0.036 * sr) & ~1;
-    const ha = winLen >> 1; // 50% overlap synthesis hop (18ms)
-    const hsNom = ha * clampedRate;
-    const search = Math.round(0.015 * sr);
-
-    const hann = new Float32Array(winLen);
-    for (let i = 0; i < winLen; i++) {
-      hann[i] = 0.5 * (1 - Math.cos((2 * Math.PI * i) / winLen));
-    }
-
-    const outLen = Math.max(winLen + 1, Math.ceil(input.length / clampedRate) + winLen);
-    const out = new Float32Array(outLen);
-    const norm = new Float32Array(outLen);
-
-    // Seed first window directly
-    for (let i = 0; i < winLen && i < input.length; i++) {
-      out[i] += input[i] * hann[i];
-      norm[i] += hann[i];
-    }
-
-    let inPos = 0;
-    let outPos = ha;
-    let stepIdx = 1;
-    while (outPos + winLen < outLen) {
-      const targetPos = Math.round(stepIdx * hsNom);
-      if (targetPos + winLen >= input.length) break;
-
-      const prevRef = inPos + ha;
-      const minOff = Math.max(0, targetPos - search);
-      const maxOff = Math.min(input.length - winLen - 1, targetPos + search);
-      let bestPos = targetPos;
-      if (prevRef + ha < input.length && maxOff > minOff) {
-        let bestCorr = -Infinity;
-        for (let cand = minOff; cand <= maxOff; cand += 2) {
-          let num = 0, d1 = 0, d2 = 0;
-          for (let j = 0; j < ha; j += 2) {
-            const a = input[prevRef + j];
-            const b = input[cand + j];
-            num += a * b; d1 += a * a; d2 += b * b;
-          }
-          const score = d1 > 1e-8 && d2 > 1e-8 ? num / Math.sqrt(d1 * d2) : 0;
-          if (score > bestCorr) {
-            bestCorr = score;
-            bestPos = cand;
-          }
-        }
-      }
-
-      for (let i = 0; i < winLen; i++) {
-        out[outPos + i] += input[bestPos + i] * hann[i];
-        norm[outPos + i] += hann[i];
-      }
-      inPos = bestPos;
-      outPos += ha;
-      stepIdx++;
-    }
-
-    const validLen = Math.min(outLen, outPos + ha);
-    const result = audioCtx.createBuffer(1, validLen, sr);
-    const dest = result.getChannelData(0);
-    for (let i = 0; i < validLen; i++) {
-      const val = norm[i] > 1e-4 ? out[i] / norm[i] : out[i];
-      dest[i] = Math.max(-0.98, Math.min(0.98, val));
-    }
-    return result;
-  }
-
   async function loadPlaybackEntry(audioCtx, url, rate = 1.0) {
     const base = await loadBuffer(url);
     if (Math.abs(rate - 1.0) < 0.01) return base;
     const key = `${url}@${rate.toFixed(2)}`;
     if (stretchedCache.has(key)) return stretchedCache.get(key);
-    const stretched = wsolaTimeStretch(audioCtx, base.buffer, rate);
+    const original = base.buffer;
+    const {samples} = await SpeechSpeed.process(original.getChannelData(0), original.sampleRate, rate);
+    const stretched = audioCtx.createBuffer(1, samples.length, original.sampleRate);
+    stretched.copyToChannel(samples, 0);
     const rms = Math.max(0.005, activeSegmentRms(stretched.getChannelData(0)));
     const entry = {buffer: stretched, rms, url};
     stretchedCache.set(key, entry);

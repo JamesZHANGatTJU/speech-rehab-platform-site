@@ -101,7 +101,7 @@
     kidsSettingsOpen: new Set()
   };
 
-  const ASSET_VERSION = "20261204-1";
+  const ASSET_VERSION = "20261203-v8";
 
   const STANDARD_MOD_META = {
     m1: ["模块 1", "基础听觉检测", "纯音测听筛查与林氏七音（/a i u m n sh s/）"],
@@ -2076,7 +2076,6 @@
   }
 
   function render() {
-    if (!state.bank) return;
     syncThemeShellText();
     renderKidsHud();
     updateModuleNavBadges();

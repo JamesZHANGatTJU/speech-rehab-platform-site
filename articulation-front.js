@@ -1,41 +1,13 @@
 // Frontal lip and jaw motion uses the same pose and release stage as the side view.
-function paintFrontArticulation(canvas, pose, model, flow, flowProgress = 0) {
+function paintFrontArticulation(canvas, pose, flow, flowProgress = 0) {
   const ctx = articulationCanvas(canvas, 300, 270);
   if (!ctx) return;
   const x = 150, mouthY = 171.5;
   const {jaw, lips} = pose;
-  const drop = jaw * .32;
-  if (model.complete && model.naturalWidth) {
-    // Stretch below the lip seam and taper back to an anchored neck.
-    const y = 7, left = 26, size = 248;
-    const seam = (mouthY - y) / size;
-    const jawEnd = .85;
-    const {naturalWidth: width, naturalHeight: height} = model;
-    ctx.drawImage(model, 0, 0, width, height * seam, left, y, size, size * seam);
-    ctx.drawImage(model, 0, height * seam, width, height * (jawEnd - seam),
-                  left, mouthY, size, size * (jawEnd - seam) + drop);
-    ctx.drawImage(model, 0, height * jawEnd, width, height * (1 - jawEnd),
-                  left, y + size * jawEnd + drop, size, size * (1 - jawEnd) - drop);
-  } else {
-    ctx.fillStyle = "#c4bbb5";
-    ctx.fill(new Path2D("M116 199v50h68v-50 M72 122a78 105 0 1 0 156 0a78 105 0 1 0-156 0"));
-    ctx.strokeStyle = "#9a908a";
-    ctx.stroke(new Path2D("M110 129q10-6 20 0 M170 129q10-6 20 0 M145 150q5 4 10 0"));
-  }
-
-  // Cover the mannequin's static lip seam with a feathered clay-colored patch.
-  ctx.save();
-  ctx.translate(x, mouthY + drop * .55);
-  ctx.scale(42, 19 + drop * .5);
-  const skin = ctx.createRadialGradient(0, 0, .65, 0, 0, 1);
-  skin.addColorStop(0, "#c0bab7");
-  skin.addColorStop(.82, "#c0bab7b0");
-  skin.addColorStop(1, "#c0bab700");
-  ctx.fillStyle = skin;
-  ctx.beginPath();
-  ctx.arc(0, 0, 1, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.restore();
+  ctx.fillStyle = "#c4bbb5";
+  ctx.fill(new Path2D("M116 199v50h68v-50 M72 122a78 105 0 1 0 156 0a78 105 0 1 0-156 0"));
+  ctx.strokeStyle = "#9a908a";
+  ctx.stroke(new Path2D("M110 129q10-6 20 0 M170 129q10-6 20 0 M145 150q5 4 10 0"));
 
   const rounding = Math.max(0, lips - 4);
   const spread = Math.max(0, -lips);
@@ -127,6 +99,23 @@ function paintFrontArticulation(canvas, pose, model, flow, flowProgress = 0) {
       }
       ctx.restore();
     }
+  } else if (flow === "nasal" || flow === "lateral") {
+    const nasal = flow === "nasal";
+    const originY = nasal ? mouthY - 22 : mouthY + lower * .42;
+    ctx.save();
+    ctx.strokeStyle = nasal ? "#8be8f1" : "#a7edbc";
+    ctx.lineWidth = 1.6;
+    ctx.setLineDash([3.6, 3.8]);
+    ctx.lineDashOffset = -flowProgress * 13;
+    for (const direction of [-1, 1]) {
+      const fromX = x + direction * (nasal ? 6 : width * .67);
+      const toX = fromX + direction * (nasal ? 12 : 23);
+      ctx.beginPath();
+      ctx.moveTo(fromX, originY);
+      ctx.quadraticCurveTo(fromX + direction * 4, originY + 9, toX, originY + 15);
+      ctx.stroke();
+    }
+    ctx.restore();
   } else if (flow === "frication") {
     const strength = Math.sin(Math.PI * flowProgress);
     if (strength > .02) {

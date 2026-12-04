@@ -1,15 +1,17 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-audio-source="static">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark">
+  <link rel="icon" href="data:,">
   <title>面向聋人语音的发音评测、可视化及康复训练平台</title>
-  <script defer src="./acoustics.js?v=20261204-1"></script>
-  <script defer src="./articulation-front.js?v=20261204-1"></script>
-  <script defer src="./articulation.js?v=20261204-1"></script>
-  <script defer src="./assessment.js?v=20261204-1"></script>
-  <script defer src="./comparison.js?v=20261204-1"></script>
+  <script defer src="./acoustics.js?v=20261203-v7"></script>
+  <script defer src="./speech-speed.js?v=20261204-atlas"></script>
+  <script defer src="./articulation-front.js?v=20261204-atlas"></script>
+  <script defer src="./articulation.js?v=20261204-atlas"></script>
+  <script defer src="./assessment.js?v=20261203-v7"></script>
+  <script defer src="./comparison.js?v=20261204-atlas"></script>
   <style>
     :root {
       color-scheme: dark;
@@ -443,9 +445,7 @@
       max-height: none;
       border: 0;
       color: inherit;
-      background: rgb(3 7 18 / .82);
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
+      background: rgb(3 7 18 / .94);
     }
     .art-modal-card {
       width: min(1160px, 100%);
@@ -538,19 +538,6 @@
     }
     .art-modal-fig-front canvas { aspect-ratio: 300 / 270; max-width: 520px; }
     .art-modal-fig figcaption { color: var(--muted); font-size: 12px; text-align: center; }
-    .art-modal-info {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) auto;
-      gap: 8px 14px;
-      align-items: center;
-      padding: 10px 12px;
-      border-radius: 10px;
-      border: 1px solid rgb(120 175 245 / .22);
-      background: #0d1930;
-    }
-    .art-modal-action { font-size: 14px; font-weight: 700; color: #ffffff; }
-    .art-modal-action.aspirating { color: var(--original-ink); }
-    .art-modal-instruction { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
     .art-modal-controls {
       display: flex;
       flex-wrap: wrap;
@@ -589,7 +576,7 @@
       border-color: var(--motion-accent);
     }
     @media (max-width: 780px) {
-      .art-modal-canvases, .art-modal-info { grid-template-columns: minmax(0, 1fr); }
+      .art-modal-canvases { grid-template-columns: minmax(0, 1fr); }
     }
     .articulation-word-play {
       color: #f4e8ff;
@@ -639,9 +626,6 @@
       letter-spacing: .01em;
     }
     .articulation-reading:empty { display: none; }
-    .articulation-action { font-size: 13px; font-weight: 650; margin-top: 3px; }
-    .articulation-action.aspirating { color: var(--original-ink); }
-    .articulation-instruction { color: var(--muted); font-size: 12px; line-height: 1.45; margin-top: 5px; }
     .articulation-word-progress {
       margin-top: 8px;
       height: 4px;
@@ -1160,6 +1144,131 @@
       .articulation canvas { height: clamp(108px, 31vw, 174px); }
       .articulation-detail { grid-column: 1 / -1; }
     }
+    .art-view-tools, .art-word-tools {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px 10px;
+      min-width: 0;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .art-view-tools label, .art-word-tools label { display: inline-flex; align-items: center; gap: 6px; }
+    .art-view-tools label, .art-word-speed { white-space: nowrap; }
+    .art-view-tools select, .art-word-tools select, .art-word-tools button {
+      min-height: 31px;
+      border-radius: 7px;
+      font-size: 12px;
+    }
+    .art-view-tools input, .art-word-tools input { accent-color: var(--original-ink); }
+    .art-overlays { display: flex; gap: 8px; }
+    .art-overlays input { margin: 0; }
+    .art-word-tools {
+      padding: 7px 0;
+      border-bottom: 1px solid rgb(141 184 214 / .17);
+    }
+    .art-word-range { flex: 1 1 145px; }
+    .art-word-range > span { position: absolute; clip-path: inset(50%); }
+    .art-word-range input { width: 100%; min-width: 45px; }
+    .art-word-range output { min-width: 7ch; white-space: nowrap; }
+    .art-scene-slot {
+      grid-column: 1 / -1;
+      width: 100%;
+      min-width: 0;
+      height: clamp(230px, 28vh, 360px);
+      overflow: hidden;
+      border-radius: 10px;
+      background: radial-gradient(ellipse at 51% 49%, #fffaf2, #ece3d6 90%);
+      isolation: isolate;
+    }
+    [data-art-stage][data-atlas-ready] {
+      grid-template-columns: minmax(152px, 25%) minmax(0, 1fr);
+      align-items: stretch;
+    }
+    [data-atlas-ready] > .art-scene-slot { grid-column: 2; }
+    .art-stage-notes {
+      grid-column: 1 / -1;
+      min-width: 0;
+      min-height: 0;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid rgb(120 175 245 / .22);
+      background: #0d1930;
+    }
+    [data-atlas-ready] > .art-stage-notes {
+      grid-column: 1;
+      contain: size;
+      overflow-y: auto;
+    }
+    .art-stage-notes h3 { margin: 0 0 7px; font-size: 13px; color: var(--motion-accent); }
+    .art-stage-notes ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+    .art-stage-notes li { border-inline-start: 2px solid rgb(178 195 246 / .35); padding-inline-start: 8px; }
+    .art-stage-notes strong { color: var(--text); font-size: 12px; display: block; }
+    .art-stage-notes [data-flow="aspiration"] strong { color: var(--original-ink); }
+    .art-stage-notes li p, [data-art-note-status] { font-size: 12px; line-height: 1.45; color: var(--muted); }
+    [data-art-note-status]:empty { display: none; }
+    .art-modal-canvases .art-scene-slot { height: clamp(315px, 55vh, 670px); }
+    [data-art-stage]:not([data-atlas-ready]) > .art-scene-slot,
+    [data-art-stage][data-atlas-ready] > .art-fallback,
+    [data-art-stage][data-view-mode="side"] > .articulation-front,
+    [data-art-stage][data-view-mode="front"] > .articulation-side { display: none; }
+    [data-art-stage]:not([data-atlas-ready])[data-view-mode="side"],
+    [data-art-stage]:not([data-atlas-ready])[data-view-mode="front"] { grid-template-columns: minmax(0, 1fr); }
+    .art-dual-view {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      width: 100%;
+      height: 100%;
+    }
+    .art-dual-view[data-projections="side"], .art-dual-view[data-projections="front"] {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .art-projection {
+      display: grid;
+      grid-template-rows: minmax(0,1fr) auto;
+      min-width: 0;
+      margin: 0;
+      overflow: hidden;
+    }
+    .art-projection[hidden] { display: none; }
+    .art-side-projection + .art-front-projection:not([hidden]) { border-inline-start: 1px solid #5d4c3133; }
+    .art-projection-pane, .art-projection canvas {
+      position: relative;
+      display: block;
+      width: 100%;
+      height: 100%;
+      min-height: 0;
+    }
+    .art-projection canvas {
+      border: 0;
+      border-radius: 0;
+      background: transparent;
+    }
+    .art-projection figcaption {
+      padding: 5px 7px;
+      text-align: center;
+      color: #594638;
+      font-size: 11px;
+      letter-spacing: .02em;
+      background: #e8ddce;
+    }
+    .articulation [data-art-stage] { align-content: start; }
+    .articulation [data-atlas-ready] > .articulation-detail { grid-column: 1 / -1; }
+    .art-modal-card { width: min(1420px, 100%); }
+    @media (max-width: 700px) {
+      [data-art-stage][data-atlas-ready] { grid-template-columns: minmax(0, 1fr); }
+      [data-atlas-ready] > .art-scene-slot { grid-column: 1; }
+      [data-atlas-ready] > .art-stage-notes { contain: none; max-height: 210px; }
+      .art-view-tools, .art-word-tools { column-gap: 7px; }
+      .art-word-speed { flex-basis: 100%; }
+      .art-scene-slot { height: clamp(235px, 35vh, 315px); }
+      .art-modal-canvases .art-scene-slot { height: clamp(280px, 49vh, 470px); }
+    }
+    @media (max-width: 515px) {
+      [data-art-stage][data-view-mode="both"] .art-scene-slot { height: clamp(423px, 67vh, 560px); }
+      .art-dual-view[data-projections="both"] { grid-template-columns: minmax(0,1fr); grid-template-rows: repeat(2,minmax(0,1fr)); }
+      .art-dual-view[data-projections="both"] .art-front-projection { border-inline-start: 0; border-top: 1px solid #7393b630; }
+    }
   </style>
 </head>
 <body>
@@ -1190,6 +1299,7 @@
           <option value="0.85">0.85×</option>
           <option value="0.75">0.75×</option>
           <option value="0.5">0.5×</option>
+          <option value="0.35">0.35×</option>
         </select>
       </label>
       <label class="progress-label">
@@ -1267,28 +1377,58 @@
           <div class="articulation-head">
             <h2 id="articulation-title">普通话发音器官动画</h2>
             <div class="articulation-actions">
-              <button type="button" class="articulation-zoom-btn" id="articulation-zoom-open" title="放大查看正面与侧面发音器官运动">放大查看</button>
+              <button type="button" class="articulation-zoom-btn" id="articulation-zoom-open" title="放大查看发音器官运动">放大查看</button>
               <button type="button" class="articulation-word-loop" hidden aria-pressed="false" title="开启后反复循环播放当前单字">单字循环</button>
               <button type="button" class="articulation-word-play" hidden disabled>播放本字</button>
             </div>
             <audio class="articulation-word-audio" preload="auto" hidden></audio>
           </div>
-          <div class="articulation-grid">
-            <figure class="articulation-view articulation-side">
+          <div class="art-view-tools" role="group" aria-label="视角与标注">
+            <label>视角 <select data-art-view-select aria-label="发音器官视角">
+              <option value="both">侧面与正面</option>
+              <option value="side">侧面剖视</option>
+              <option value="front">正面口型</option>
+            </select></label>
+            <div class="art-overlays">
+              <label><input type="checkbox" data-art-overlay="air" checked> 气流</label>
+              <label><input type="checkbox" data-art-overlay="touch" checked> 触点</label>
+              <label><input type="checkbox" data-art-overlay="voice"> 声带</label>
+              <label><input type="checkbox" data-art-overlay="muscle" checked> 肌肉</label>
+            </div>
+          </div>
+          <div class="articulation-grid" data-art-stage data-view-mode="both">
+            <aside class="art-stage-notes" aria-label="当前字的发音要点">
+              <h3>发音要点</h3>
+              <ol data-art-notes></ol>
+              <p data-art-note-status role="status"></p>
+            </aside>
+            <div class="art-scene-slot" data-art-scene></div>
+            <figure class="articulation-view articulation-side art-fallback">
               <canvas width="440" height="270" aria-hidden="true"></canvas>
               <figcaption>侧脸 · 口腔剖面</figcaption>
             </figure>
-            <figure class="articulation-view articulation-front">
+            <figure class="articulation-view articulation-front art-fallback">
               <canvas width="300" height="270" aria-hidden="true"></canvas>
               <figcaption>正脸 · 唇形与开口</figcaption>
             </figure>
             <div class="articulation-detail">
               <p class="articulation-reading"></p>
-              <p class="articulation-action"></p>
-              <p class="articulation-instruction"></p>
-              <div class="articulation-word-progress" hidden aria-hidden="true"><i></i></div>
               <div class="articulation-stages" role="group" aria-label="当前音节的发音动作"></div>
             </div>
+          </div>
+          <div class="art-word-tools" role="group" aria-label="单字慢速与定格">
+            <label class="art-word-speed">单字语速 <select data-word-rate aria-label="单字教学语速">
+              <option value="0.35">0.35× 超慢精看</option>
+              <option value="0.5" selected>0.5× 慢速跟读</option>
+              <option value="0.75">0.75× 清晰缓读</option>
+              <option value="1">1.0× 常速示范</option>
+            </select></label>
+            <button type="button" data-word-prev disabled>上一步</button>
+            <label class="art-word-range">
+              <span>单字动作进度</span><input type="range" data-word-scrub min="0" max="1" step="0.005" value="0" disabled>
+              <output data-word-position>请选择单字</output>
+            </label>
+            <button type="button" data-word-next disabled>下一步</button>
           </div>
           <div class="articulation-syllables" role="group" aria-label="选择示范音节"></div>
         </section>
@@ -1309,31 +1449,39 @@
           <span class="art-modal-reading" id="art-modal-reading"></span>
         </div>
         <div class="art-modal-tools">
-          <div class="art-view-seg" role="group" aria-label="视角切换">
-            <button type="button" data-art-view="both" aria-pressed="true">双图并排</button>
-            <button type="button" data-art-view="side" aria-pressed="false">仅看侧面剖面</button>
-            <button type="button" data-art-view="front" aria-pressed="false">仅看正面口型</button>
-          </div>
           <button type="button" class="art-modal-close" id="art-modal-close" autofocus>关闭</button>
         </div>
       </div>
-      <div class="art-modal-canvases" id="art-modal-canvases" data-view-mode="both">
-        <figure class="art-modal-fig art-modal-fig-side">
+      <div class="art-view-tools" role="group" aria-label="视角与标注">
+        <label>视角 <select data-art-view-select aria-label="发音器官视角">
+          <option value="both">侧面与正面</option>
+          <option value="side">侧面剖视</option>
+          <option value="front">正面口型</option>
+        </select></label>
+        <div class="art-overlays">
+          <label><input type="checkbox" data-art-overlay="air" checked> 气流</label>
+          <label><input type="checkbox" data-art-overlay="touch" checked> 触点</label>
+          <label><input type="checkbox" data-art-overlay="voice"> 声带</label>
+          <label><input type="checkbox" data-art-overlay="muscle" checked> 肌肉</label>
+        </div>
+      </div>
+      <div class="art-modal-canvases" id="art-modal-canvases" data-art-stage data-view-mode="both">
+        <aside class="art-stage-notes" aria-label="当前字的发音要点">
+          <h3>发音要点</h3>
+          <ol data-art-notes></ol>
+          <p data-art-note-status role="status"></p>
+        </aside>
+        <div class="art-scene-slot" data-art-scene></div>
+        <figure class="art-modal-fig art-modal-fig-side art-fallback">
           <canvas id="art-modal-side-canvas" width="440" height="270" aria-hidden="true"></canvas>
           <figcaption>侧脸 · 口腔剖面（舌尖 / 硬腭 / 软腭 / 气流通路）</figcaption>
         </figure>
-        <figure class="art-modal-fig art-modal-fig-front">
+        <figure class="art-modal-fig art-modal-fig-front art-fallback">
           <canvas id="art-modal-front-canvas" width="300" height="270" aria-hidden="true"></canvas>
           <figcaption>正脸 · 唇形圆展与下颌开口度</figcaption>
         </figure>
       </div>
-      <div class="art-modal-info">
-        <div>
-          <p class="art-modal-action" id="art-modal-action">准备观察</p>
-          <p class="art-modal-instruction" id="art-modal-instruction">选择下方单字或播放整句参考音，近距离观察舌位与唇形运动。</p>
-        </div>
-        <div class="art-modal-stages" id="art-modal-stages" role="group" aria-label="发音动作阶段"></div>
-      </div>
+      <div class="art-modal-stages" id="art-modal-stages" role="group" aria-label="发音动作阶段"></div>
       <div class="art-modal-controls">
         <div class="art-modal-playbar">
           <button type="button" class="articulation-word-play" id="art-modal-word-play">播放本字</button>
@@ -1346,8 +1494,23 @@
               <option value="0.85">0.85×</option>
               <option value="0.75">0.75×</option>
               <option value="0.5">0.5×</option>
+              <option value="0.35">0.35×</option>
             </select>
           </label>
+        </div>
+        <div class="art-word-tools" role="group" aria-label="单字慢速与定格">
+          <label class="art-word-speed">单字语速 <select data-word-rate aria-label="单字教学语速">
+            <option value="0.35">0.35× 超慢精看</option>
+            <option value="0.5" selected>0.5× 慢速跟读</option>
+            <option value="0.75">0.75× 清晰缓读</option>
+            <option value="1">1.0× 常速示范</option>
+          </select></label>
+          <button type="button" data-word-prev disabled>上一步</button>
+          <label class="art-word-range">
+            <span>单字动作进度</span><input type="range" data-word-scrub min="0" max="1" step="0.005" value="0" disabled>
+            <output data-word-position>请选择单字</output>
+          </label>
+          <button type="button" data-word-next disabled>下一步</button>
         </div>
         <div class="art-modal-syllables" id="art-modal-syllables" role="group" aria-label="选择观察单字"></div>
       </div>

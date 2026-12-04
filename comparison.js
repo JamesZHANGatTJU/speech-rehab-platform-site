@@ -488,6 +488,9 @@ const controls = Object.fromEntries(
 );
 const selector = controls["recording-select"];
 const referenceRate = document.getElementById("reference-rate");
+const referenceSpeedCache = SpeechSpeed.cache();
+// Static exports set this attribute and ship the precomputed data and audio folders.
+const staticMedia = document.documentElement.dataset.audioSource === "static";
 const playButtonLabels = {original: "播放原录音", reference: "播放参考音"};
 const featureUI = createFeatureCharts();
 
@@ -635,14 +638,17 @@ function seek(value) {
   exitAbMode();
   articulation.showSentence();
   updateProgress(value);
-  if (playing) playing.panel.audio.currentTime = playheadTime(playing.panel);
+  if (playing && (playing.panel.kind !== "reference" || playing.mapping)) {
+    const position = playheadTime(playing.panel);
+    playing.panel.audio.currentTime = playing.mapping ? playing.mapping.toMedia(position) : position;
+  }
 }
 
 function updateButtons() {
   for (const panel of panelList) {
     const isPlaying = playing?.panel === panel;
     panel.button.disabled = !panel.clip;
-    panel.button.textContent = isPlaying ? "暂停" : playButtonLabels[panel.kind];
+    panel.button.textContent = isPlaying ? (playing.preparing ? "准备慢速音…" : "暂停") : playButtonLabels[panel.kind];
     panel.button.setAttribute("aria-pressed", String(isPlaying));
   }
   const hasBoth = Boolean(panels.original.clip && panels.reference.clip);
@@ -676,8 +682,9 @@ function followPlayback(session) {
   if (session !== playing) return;
   const {audio, clip} = session.panel;
   const [start, end] = clip.range;
-  updateProgress((audio.currentTime - start) / (end - start), session.panel.kind);
-  if (audio.currentTime >= end || audio.ended) {
+  const sourceTime = session.mapping ? session.mapping.toSource(audio.currentTime) : audio.currentTime;
+  updateProgress((sourceTime - start) / (end - start), session.panel.kind);
+  if (sourceTime >= end || audio.ended) {
     if (abMode) {
       updateProgress(1, session.panel.kind);
       const finishedKind = session.panel.kind;
@@ -699,7 +706,7 @@ function followPlayback(session) {
     }
     if (loopEnabled) {
       updateProgress(0, session.panel.kind);
-      audio.currentTime = start;
+      audio.currentTime = session.mapping ? session.mapping.toMedia(start) : start;
       animation = requestAnimationFrame(() => followPlayback(session));
       return;
     }
@@ -716,14 +723,11 @@ async function startPanelPlayback(panel, {fromStart = false, keepAb = false} = {
   lastTrackKind = panel.kind;
   if (panel.kind === "reference") {
     articulation.showSentence();
-    const rate = Number(referenceRate.value);
-    panel.audio.preservesPitch = true;
-    panel.audio.defaultPlaybackRate = rate;
-    panel.audio.playbackRate = rate;
   } else {
     articulation.pauseWordPlayback();
   }
-  const session = {panel};
+  const rate = panel.kind === "reference" ? Number(referenceRate.value) : 1;
+  const session = {panel, preparing: rate < .75};
   playing = session;
   if (fromStart || progress >= .999 || panel.kind === "reference") {
     updateProgress(fromStart || progress >= .999 ? 0 : progress, panel.kind);
@@ -732,8 +736,17 @@ async function startPanelPlayback(panel, {fromStart = false, keepAb = false} = {
   }
   updateButtons();
   try {
-    panel.audio.currentTime = playheadTime(panel);
+    if (panel.kind === "reference") {
+      session.mapping = await referenceSpeedCache.get(panel.url, rate, panel.clip.playable);
+      if (playing !== session) return;
+      SpeechSpeed.apply(panel.audio, session.mapping, playheadTime(panel));
+    } else {
+      panel.audio.currentTime = playheadTime(panel);
+    }
     await panel.audio.play();
+    if (playing !== session) return;
+    session.preparing = false;
+    updateButtons();
     followPlayback(session);
   } catch {
     if (playing === session) {
@@ -769,6 +782,7 @@ function clearPanel(panel) {
   panel.clip = null;
   panel.audio.removeAttribute("src");
   panel.audio.load();
+  if (panel.kind === "reference") referenceSpeedCache.clear();
   if (panel.url) URL.revokeObjectURL(panel.url);
   panel.url = null;
   panel.chart.setHighlight(null);
@@ -807,7 +821,10 @@ async function referenceWordRanges(recording, clip, sample) {
 }
 
 async function loadClip(panel, sample, signal) {
-  const response = await request("./audio/" + panel.kind + "/" + sample.number + (panel.kind === "reference" ? ".wav" : "." + sample.originalFormat), signal);
+  const {kind} = panel;
+  const extension = kind === "reference" ? "wav" : sample.originalFormat;
+  const url = staticMedia ? `./audio/${kind}/${sample.number}.${extension}` : `/api/${kind}/${sample.number}`;
+  const response = await request(url, signal);
   const recording = await response.blob();
   const reference = panel.kind === "reference";
   const clip = await prepareClip(recording, signal, reference ? 16000 : undefined);
@@ -827,7 +844,8 @@ async function loadClip(panel, sample, signal) {
 
 async function loadSentenceAssessment(number, signal) {
   try {
-    const response = await request("./data/assessment/" + number + ".json", signal);
+    const url = staticMedia ? `./data/assessment/${number}.json` : `/api/assessment/${number}`;
+    const response = await request(url, signal);
     const result = await response.json();
     signal.throwIfAborted();
     assessment.showSentence(result);
@@ -836,22 +854,22 @@ async function loadSentenceAssessment(number, signal) {
   }
 }
 
-async function loadCharacterPractice(sample, signal) {
+async function staticWordAudio(sample, signal) {
   const syllables = sample.syllables ?? [];
   try {
-    const files = await Promise.all(sample.characterFiles.map(async url => {
+    const packs = await Promise.all((sample.characterFiles ?? []).map(async url => {
       const response = await request(url, signal);
       return response.json();
     }));
-    const recordings = Object.assign(Object.create(null), ...files);
+    const files = Object.assign(Object.create(null), ...packs);
     return syllables.map(({wordAudio, ...syllable}) => {
-      const bytes = recordings[wordAudio?.fileKey];
-      if (typeof bytes !== "string") return syllable;
+      const waveform = files[wordAudio?.fileKey];
+      if (typeof waveform !== "string") return syllable;
       const {fileKey, ...timing} = wordAudio;
-      return {...syllable, wordAudio: {...timing, url: "data:audio/wav;base64," + bytes}};
+      return {...syllable, wordAudio: {...timing, url: "data:audio/wav;base64," + waveform}};
     });
   } catch (error) {
-    if (!signal.aborted) console.error("单字音频载入失败", error);
+    if (!signal.aborted) console.warn("无法读取单字音频包", error.message);
     return syllables.map(({wordAudio, ...syllable}) => syllable);
   }
 }
@@ -877,7 +895,7 @@ async function selectRecording(index) {
   updateProgress(0);
   updateButtons();
   setStatus("正在读取原录音和参考音…");
-  const syllables = await loadCharacterPractice(sample, controller.signal);
+  const syllables = staticMedia ? await staticWordAudio(sample, controller.signal) : sample.syllables ?? [];
   if (controller.signal.aborted) return;
   articulation.setSyllables(syllables);
   loadSentenceAssessment(sample.number, controller.signal);
@@ -906,7 +924,7 @@ async function selectRecording(index) {
 
 async function loadCatalog() {
   try {
-    const response = await request("./data/samples.json?v=20261204-1");
+    const response = await request(staticMedia ? "./data/samples.json" : "/api/samples");
     const catalog = await response.json();
     samples = catalog.filter(sample => !/[A-Za-zＡ-Ｚａ-ｚ]/u.test(sample.text));
     if (!samples.length) {
@@ -1008,18 +1026,21 @@ document.addEventListener("keydown", event => {
 });
 
 referenceRate.addEventListener("change", () => {
-  const rate = Number(referenceRate.value);
-  const {audio} = panels.reference;
-  audio.preservesPitch = true;
-  audio.defaultPlaybackRate = rate;
-  audio.playbackRate = rate;
   const modalRate = document.getElementById("art-modal-rate");
   if (modalRate) modalRate.value = referenceRate.value;
+  const ref = panels.reference;
+  if (playing?.panel === ref) {
+    if (playing.mapping) {
+      const [start, end] = ref.clip.range;
+      const time = playing.mapping.toSource(ref.audio.currentTime);
+      updateProgress((time - start) / (end - start), "reference");
+    }
+    startPanelPlayback(ref, {keepAb: abMode});
+  }
 });
 
 // Articulation High-Resolution Zoom Modal
 const artModal = document.getElementById("articulation-modal");
-const artModalCanvases = document.getElementById("art-modal-canvases");
 const artModalSentenceBtn = document.getElementById("art-modal-sentence-play");
 const artModalRate = document.getElementById("art-modal-rate");
 const artZoomButton = document.getElementById("articulation-zoom-open");
@@ -1029,7 +1050,7 @@ function syncArticulationModalControls() {
   const refClip = panels.reference.clip;
   const isRefPlaying = playing?.panel === panels.reference && !abMode;
   artModalSentenceBtn.disabled = !refClip;
-  artModalSentenceBtn.textContent = isRefPlaying ? "暂停整句参考音" : "播放整句参考音";
+  artModalSentenceBtn.textContent = isRefPlaying ? (playing.preparing ? "准备整句慢速音…" : "暂停整句参考音") : "播放整句参考音";
   artModalSentenceBtn.setAttribute("aria-pressed", String(isRefPlaying));
   if (artModalRate) {
     artModalRate.disabled = !refClip;
@@ -1037,29 +1058,22 @@ function syncArticulationModalControls() {
   }
 }
 
-function openArticulationModal(viewMode = "both") {
+function openArticulationModal(viewMode) {
   if (!artModal || artModal.open) return;
-  setArticulationView(viewMode);
   artModal.showModal();
+  if (viewMode) articulation.setView(viewMode);
+  articulation.moveScene();
   syncArticulationModalControls();
-}
-
-function setArticulationView(viewMode) {
-  artModalCanvases.dataset.viewMode = viewMode;
-  for (const btn of artModal.querySelectorAll("[data-art-view]")) {
-    btn.setAttribute("aria-pressed", String(btn.dataset.artView === viewMode));
-  }
   requestAnimationFrame(() => articulation.redraw());
 }
 
 if (artModal) {
   articulation.setZoomMirror({
+    root: artModal,
     isOpen: () => artModal.open,
     sideCanvas: document.getElementById("art-modal-side-canvas"),
     frontCanvas: document.getElementById("art-modal-front-canvas"),
     reading: document.getElementById("art-modal-reading"),
-    action: document.getElementById("art-modal-action"),
-    instruction: document.getElementById("art-modal-instruction"),
     stageList: document.getElementById("art-modal-stages"),
     syllableList: document.getElementById("art-modal-syllables"),
     wordPlay: document.getElementById("art-modal-word-play"),
@@ -1072,10 +1086,11 @@ if (artModal) {
   artModal.addEventListener("click", event => {
     if (event.target === artModal) artModal.close();
   });
-  artModal.addEventListener("close", () => artZoomButton.focus());
-  for (const btn of artModal.querySelectorAll("[data-art-view]")) {
-    btn.addEventListener("click", () => setArticulationView(btn.dataset.artView));
-  }
+  artModal.addEventListener("close", () => {
+    articulation.moveScene();
+    requestAnimationFrame(() => articulation.redraw());
+    artZoomButton.focus();
+  });
   document.getElementById("art-modal-word-play")?.addEventListener("click", () => articulation.toggleWordPlay());
   document.getElementById("art-modal-word-loop")?.addEventListener("click", () => articulation.toggleWordLoop());
   artModalSentenceBtn?.addEventListener("click", () => togglePlayback(panels.reference));
